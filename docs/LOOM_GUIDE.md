@@ -13,17 +13,17 @@ Record with your camera on. Aim for seven minutes. Use your own words and demons
 
 ## Seven-minute outline
 
-| Time | Screen | What to explain |
-| --- | --- | --- |
-| 0:00-0:30 | Register | Introduce yourself: “I'm Lakshmikanth. PermitDesk controls permission for hazardous maintenance work against plant equipment.” Point out active, expiring and suspended work. |
-| 0:30-1:20 | New permit | Show the shared fields and switch permit type to reveal different site checks. Explain why equipment and a validity window matter. Save a draft, then finish and submit the prepared height permit. |
-| 1:20-2:15 | Area owner, then safety | Review location, precautions and measurements. Approve with named comments. Point out that the requester sees no approval button. Explain that the two roles must be independent. |
-| 2:15-3:10 | Requester and safety | Activate only after both approvals. Suspend as safety with one click; show STOP WORK and missing work actions. Resume after a reinspection comment. Explain that the clock keeps running. |
-| 3:10-3:55 | Work and handback | Complete the work with notes, then verify the clean area and safe handback as safety. Show that completion and verification are separate records. |
-| 3:55-4:35 | Audit and extras | Open the readable audit timeline. Briefly show an extension request, overlap warning or mobile QR field view. Explain that an expired permit needs a new request; it is never silently revived. |
-| 4:35-5:45 | Code you are proud of | Show the type registry, then the locked permit transaction. Explain how shared fields and one state engine avoid four copied forms. Show why expiry must commit even when an action is rejected. |
-| 5:45-6:25 | Tests | Show tests for self-approval (including admin), wrong-area approval, exact expiry and concurrent decisions. Explain that the integration tests use real PostgreSQL rather than only mocked UI state. |
-| 6:25-7:10 | What you would rewrite | Discuss the simple two-role routing or 30-second polling. State the tradeoff, then describe one concrete improvement. Mention an actual remaining limitation honestly. End on the repository and running deployment. |
+| Time      | Screen                  | What to explain                                                                                                                                                                                                      |
+| --------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0:00-0:30 | Register                | Introduce yourself: “I'm Lakshmikanth. PermitDesk controls permission for hazardous maintenance work against plant equipment.” Point out active, expiring and suspended work.                                        |
+| 0:30-1:20 | New permit              | Show the shared fields and switch permit type to reveal different site checks. Explain why equipment and a validity window matter. Save a draft, then finish and submit the prepared height permit.                  |
+| 1:20-2:15 | Area owner, then safety | Review location, precautions and measurements. Approve with named comments. Point out that the requester sees no approval button. Explain that the two roles must be independent.                                    |
+| 2:15-3:10 | Requester and safety    | Activate only after both approvals. Suspend as safety with one click; show STOP WORK and missing work actions. Resume after a reinspection comment. Explain that the clock keeps running.                            |
+| 3:10-3:55 | Work and handback       | Complete the work with notes, then verify the clean area and safe handback as safety. Show that completion and verification are separate records.                                                                    |
+| 3:55-4:35 | Audit and extras        | Open the readable audit timeline. Briefly show an extension request, overlap warning or mobile QR field view. Explain that an expired permit needs a new request; it is never silently revived.                      |
+| 4:35-5:45 | Code you are proud of   | Show the type registry, then the locked permit transaction. Explain how shared fields and one state engine avoid four copied forms. Show why expiry must commit even when an action is rejected.                     |
+| 5:45-6:25 | Tests                   | Show tests for self-approval (including admin), wrong-area approval, exact expiry and concurrent decisions. Explain that the integration tests use real PostgreSQL rather than only mocked UI state.                 |
+| 6:25-7:10 | What you would rewrite  | Discuss the simple two-role routing or 30-second polling. State the tradeoff, then describe one concrete improvement. Mention an actual remaining limitation honestly. End on the repository and running deployment. |
 
 ## Questions you should be ready to answer
 

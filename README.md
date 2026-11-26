@@ -4,7 +4,9 @@ A permit-to-work module for maintenance teams to authorize, monitor, and safely 
 
 Built by **Lakshmikanth** for the Opmaint Web Development Intern assignment. React + TypeScript, Next.js and PostgreSQL.
 
-**Submission status:** local implementation and verification are in progress. The GitHub URL, public deployment and recorded Loom are not yet attached. Do not treat the local preview as a deployed submission.
+**Repository:** [Lakshmikanth-3/permitdesk](https://github.com/Lakshmikanth-3/permitdesk). [Clean-checkout CI](https://github.com/Lakshmikanth-3/permitdesk/actions/runs/45877382380) has passed with PostgreSQL 17.
+
+**Submission status:** the public deployment, hosted expiry verification and recorded Loom are pending. Do not treat the local preview as a deployed submission. See the [verification record](docs/VERIFICATION.md).
 
 ## Run the populated app
 
@@ -23,12 +25,12 @@ The first dependency install downloads platform-specific PostgreSQL binaries. Th
 
 Shared password: **`PermitDesk!2026`**
 
-| Role | Email | Person |
-| --- | --- | --- |
-| Requester | `requester@permitdesk.test` | Arun Kumar |
-| Area owner | `area@permitdesk.test` | Meera Iyer |
-| Safety officer | `safety@permitdesk.test` | Kavitha Rao |
-| Administrator | `admin@permitdesk.test` | Lakshmikanth |
+| Role           | Email                       | Person       |
+| -------------- | --------------------------- | ------------ |
+| Requester      | `requester@permitdesk.test` | Arun Kumar   |
+| Area owner     | `area@permitdesk.test`      | Meera Iyer   |
+| Safety officer | `safety@permitdesk.test`    | Kavitha Rao  |
+| Administrator  | `admin@permitdesk.test`     | Lakshmikanth |
 
 The seed creates two plants, four areas, six equipment items and ten permits covering all lifecycle states. Meera owns the two Chennai areas and cannot approve work in Hosur. The login screen can fill each demo account without granting access until password authentication succeeds.
 
@@ -127,22 +129,22 @@ A production scheduler is **not yet verified**. Deployment instructions and fina
 
 ## Decisions where the brief was silent
 
-| Decision | Behavior |
-| --- | --- |
-| Time | UTC in PostgreSQL; display/input in IST. Start is inclusive; end is exclusive. Database time wins over the client clock. |
-| Shift length | Initial window at most eight hours. Suspension does not stop the clock. |
-| Approvers | One area-owner slot and one safety slot, signed by different people. Admin substitution still cannot bypass independence or self-approval. |
-| Submitted edits | Requester/admin can amend before activation; safety may amend site checks and precautions. Both approvals are invalidated. Active job scope cannot be edited. |
-| Atmospheric checks | Demonstration site limits: O2 19.5-23.5%, LEL 0%, H2S below 10 ppm, CO below 25 ppm. A gas test must be within 60 minutes at activation/resume and confined-space entry. |
-| Hot-work controls | At least 10 m combustible clearance and a confirmed post-work fire watch of at least 60 minutes. These are explicit demo site policies. |
-| LOTO | One isolation point, lock number and tag number per line; the counts must match. Earthing and tested-dead attribution must be confirmed. |
-| Extensions | One pending request at a time, one or two whole hours per request, four cumulative hours maximum. Safety approval must occur before existing expiry. A request alone changes nothing. |
-| Conflicts | Advisory warning for overlapping hot work and confined-space work in the same area, including different equipment. No claim of spatial GIS coverage. |
-| Emergency exits | New entries require ACTIVE. Recording someone leaving is allowed after suspension, cancellation or expiry; this is evacuation accounting, not work authorization. |
-| Work log | Positive minutes must fit elapsed, unlogged time in the current active period. No arbitrary backdating across suspension. |
-| QR | Links to an authenticated current-status field view; never embeds session credentials. |
-| Safety stop | One click suspends immediately with an explicit safety-stop audit comment. Resume requires a written reinspection comment. |
-| Master data | No deletion UI. Areas cannot move between plants; equipment with permit history cannot move areas. |
+| Decision           | Behavior                                                                                                                                                                              |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Time               | UTC in PostgreSQL; display/input in IST. Start is inclusive; end is exclusive. Database time wins over the client clock.                                                              |
+| Shift length       | Initial window at most eight hours. Suspension does not stop the clock.                                                                                                               |
+| Approvers          | One area-owner slot and one safety slot, signed by different people. Admin substitution still cannot bypass independence or self-approval.                                            |
+| Submitted edits    | Requester/admin can amend before activation; safety may amend site checks and precautions. Both approvals are invalidated. Active job scope cannot be edited.                         |
+| Atmospheric checks | Demonstration site limits: O2 19.5-23.5%, LEL 0%, H2S below 10 ppm, CO below 25 ppm. A gas test must be within 60 minutes at activation/resume and confined-space entry.              |
+| Hot-work controls  | At least 10 m combustible clearance and a confirmed post-work fire watch of at least 60 minutes. These are explicit demo site policies.                                               |
+| LOTO               | One isolation point, lock number and tag number per line; the counts must match. Earthing and tested-dead attribution must be confirmed.                                              |
+| Extensions         | One pending request at a time, one or two whole hours per request, four cumulative hours maximum. Safety approval must occur before existing expiry. A request alone changes nothing. |
+| Conflicts          | Advisory warning for overlapping hot work and confined-space work in the same area, including different equipment. No claim of spatial GIS coverage.                                  |
+| Emergency exits    | New entries require ACTIVE. Recording someone leaving is allowed after suspension, cancellation or expiry; this is evacuation accounting, not work authorization.                     |
+| Work log           | Positive minutes must fit elapsed, unlogged time in the current active period. No arbitrary backdating across suspension.                                                             |
+| QR                 | Links to an authenticated current-status field view; never embeds session credentials.                                                                                                |
+| Safety stop        | One click suspends immediately with an explicit safety-stop audit comment. Resume requires a written reinspection comment.                                                            |
+| Master data        | No deletion UI. Areas cannot move between plants; equipment with permit history cannot move areas.                                                                                    |
 
 Full design rationale: [architecture](docs/ARCHITECTURE.md). Product and original form sources: [research](docs/RESEARCH.md).
 
@@ -167,11 +169,12 @@ Set `BROWSER_BASE_URL` to use another deployment. The browser scenario uses sepa
 
 ## Known limits and next work
 
-- Public deployment, repository publication, production scheduler proof and camera-on Loom are pending.
+- Public deployment, production scheduler proof and camera-on Loom are pending.
 - This is a shared demo with public role credentials. It models authorization rules but is not a certified safety system. Site policy requires plant-specific review before real operational use.
 - Other users' screens refresh every 30 seconds and on focus; server mutations enforce a suspension immediately. Websockets and notifications are intentionally excluded by the assignment.
 - The register returns up to 300 permits. A larger plant needs server-backed pagination and filtering across its full history.
 - Atmospheric readings are recorded manually; continuous gas-monitor integration and periodic monitoring records would be next safety work.
+- Gas readings are not editable after activation. A gas-dependent permit suspended long enough to require a new test currently needs a new permit; a separate, audited retest flow would improve this.
 - Database triggers protect against application-level mutation, not a hostile database owner who can alter the schema. External immutable archival/signing is not implemented.
 - Approval routing is deliberately small: two required roles, no delegation, escalation matrix or substitute roster.
 - Optional signatures are a drawn acknowledgement tied to the authenticated actor; they are not a legally certified e-signature service.
