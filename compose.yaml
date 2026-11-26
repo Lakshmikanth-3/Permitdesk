@@ -1,0 +1,18 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: permitdesk
+      POSTGRES_PASSWORD: local-password
+      POSTGRES_DB: permitdesk
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - permitdesk-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U permitdesk"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+volumes:
+  permitdesk-data:
