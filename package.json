@@ -9,32 +9,34 @@
     "dev": "next dev --hostname 127.0.0.1",
     "build": "next build",
     "start": "next start --hostname 0.0.0.0",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "tsx --test tests/domain.test.ts",
     "test:integration": "tsx --test --test-concurrency=1 tests/integration.test.ts",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
     "worker": "tsx scripts/expiry-worker.ts",
-    "demo": "tsx scripts/local-demo.ts"
+    "demo": "tsx scripts/local-demo.ts",
+    "test:browser": "playwright test"
   },
   "dependencies": {
+    "lucide-react": "^0.577.0",
     "next": "16.4.6",
+    "pg": "^8.16.3",
+    "qrcode": "^1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "pg": "^8.16.3",
-    "zod": "4.6.7",
-    "lucide-react": "^0.577.0",
-    "qrcode": "^1.5.4"
+    "zod": "4.6.7"
   },
   "devDependencies": {
-    "typescript": "^5.9.3",
-    "tsx": "^4.21.0",
+    "@playwright/test": "^1.65.1",
     "@types/node": "^22.19.0",
-    "@types/react": "^19.2.14",
-    "@types/react-dom": "^19.2.3",
     "@types/pg": "^8.16.0",
     "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "dotenv": "^17.2.3",
     "embedded-postgres": "18.7.0-beta.19",
-    "dotenv": "^17.2.3"
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3"
   }
 }

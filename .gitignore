@@ -1,4 +1,4 @@
-﻿node_modules/
+node_modules/
 .next/
 out/
 dist/
@@ -11,3 +11,6 @@ coverage/
 *.tsbuildinfo
 playwright-report/
 test-results/
+
+# Local, generated agent instructions are not product source.
+AGENTS.md
