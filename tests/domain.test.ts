@@ -1,0 +1,111 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Actor, Approval, DomainError, Permit, statuses } from '../src/domain/model';
+import { availableActions, effectiveStatus, transition } from '../src/domain/lifecycle';
+import { emptyContent, precautionsFor, typeDefinitions, validateContent } from '../src/domain/permit-types';
+
+const now = new Date('2026-11-26T08:00:00Z');
+const requester: Actor = { id: 'requester', name: 'Requester', email: 'r@example.test', role: 'REQUESTER', areaIds: [], active: true };
+const owner: Actor = { ...requester, id: 'owner', role: 'AREA_OWNER', areaIds: ['area-a'] };
+const safety: Actor = { ...requester, id: 'safety', role: 'SAFETY_OFFICER' };
+const admin: Actor = { ...requester, id: 'admin', role: 'ADMIN' };
+const permit: Permit = { ...emptyContent('WORKING_AT_HEIGHT'), id: 'permit', number: 'PTW-1', status: 'DRAFT', requesterId: requester.id, areaId: 'area-a', revision: 1, contentRevision: 1, originalEnd: '2026-11-26T10:00:00Z', plannedStart: '2026-11-26T07:00:00Z', plannedEnd: '2026-11-26T10:00:00Z', extendedHours: 0, completionNotes: null, verificationNotes: null, createdAt: now.toISOString(), updatedAt: now.toISOString() };
+const approvals: Approval[] = [owner, safety].map((actor, i) => ({ id: `a${i}`, permitId: permit.id, contentRevision: 1, role: actor.role as Approval['role'], actorId: actor.id, decision: 'APPROVED', comment: 'Checked', signature: null, createdAt: now.toISOString() }));
+const context = { now, approvals };
+function fails(fn: () => unknown, code: string) { assert.throws(fn, (e: unknown) => e instanceof DomainError && e.code === code); }
+
+test('full legal lifecycle requires independent approvals and handback', () => {
+  let p = { ...permit };
+  p.status = transition(p, requester, 'submit', context); assert.equal(p.status, 'PENDING_APPROVAL');
+  assert.equal(transition(p, owner, 'approve_area', { now, approvals: [] }), 'PENDING_APPROVAL');
+  p.status = 'APPROVED'; p.status = transition(p, requester, 'activate', context); assert.equal(p.status, 'ACTIVE');
+  p.status = transition(p, safety, 'suspend', context); assert.equal(p.status, 'SUSPENDED');
+  p.status = transition(p, safety, 'resume', context); assert.equal(p.status, 'ACTIVE');
+  p.status = transition(p, requester, 'close', context); assert.equal(p.status, 'CLOSED');
+  p.status = transition(p, safety, 'verify', context); assert.equal(p.status, 'CLOSED_VERIFIED');
+});
+test('every role including admin is forbidden from self-approval', () => {
+  for (const actor of [requester, owner, safety, admin]) for (const action of ['approve_area', 'approve_safety', 'reject'] as const) {
+    fails(() => transition({ ...permit, status: 'PENDING_APPROVAL', requesterId: actor.id }, actor, action, { now, approvals: [] }), 'SELF_APPROVAL');
+  }
+});
+test('requesters and owners from another area cannot approve', () => {
+  const p = { ...permit, status: 'PENDING_APPROVAL' as const };
+  fails(() => transition(p, { ...requester, id: 'someone-else' }, 'approve_area', { now, approvals: [] }), 'FORBIDDEN');
+  fails(() => transition(p, { ...owner, areaIds: ['area-b'] }, 'approve_area', { now, approvals: [] }), 'FORBIDDEN');
+  fails(() => transition(p, owner, 'approve_safety', { now, approvals: [] }), 'FORBIDDEN');
+});
+test('approval of an old revision or a single person is insufficient', () => {
+  const p = { ...permit, status: 'APPROVED' as const };
+  for (const list of [[], approvals.slice(0, 1), approvals.map(a => ({ ...a, contentRevision: 0 })), approvals.map(a => ({ ...a, actorId: 'admin' })), approvals.map(a => ({ ...a, actorId: requester.id }))]) {
+    fails(() => transition(p, requester, 'activate', { now, approvals: list }), 'MISSING_APPROVALS');
+  }
+});
+test('start is inclusive, end exclusive, and suspension never pauses expiry', () => {
+  const p = { ...permit, status: 'APPROVED' as const };
+  fails(() => transition(p, requester, 'activate', { ...context, now: new Date('2026-11-26T06:59:59Z') }), 'TOO_EARLY');
+  assert.equal(transition(p, requester, 'activate', { ...context, now: new Date(p.plannedStart!) }), 'ACTIVE');
+  for (const status of ['APPROVED', 'ACTIVE', 'SUSPENDED'] as const) {
+    const expired = { ...p, status };
+    assert.equal(effectiveStatus(expired, new Date(p.plannedEnd!)), 'EXPIRED');
+    fails(() => transition(expired, safety, 'resume', { ...context, now: new Date(p.plannedEnd!) }), 'PERMIT_EXPIRED');
+  }
+});
+test('work cannot be logged in any state except ACTIVE', () => {
+  for (const status of statuses) {
+    if (status === 'ACTIVE') assert.equal(transition({ ...permit, status }, requester, 'log_work', context), 'ACTIVE');
+    else assert.throws(() => transition({ ...permit, status }, requester, 'log_work', context), DomainError);
+  }
+});
+test('requester cannot suspend, resume or verify and cannot close someone else work', () => {
+  fails(() => transition({ ...permit, status: 'ACTIVE' }, requester, 'suspend', context), 'FORBIDDEN');
+  fails(() => transition({ ...permit, status: 'SUSPENDED' }, requester, 'resume', context), 'FORBIDDEN');
+  fails(() => transition({ ...permit, status: 'CLOSED' }, requester, 'verify', context), 'FORBIDDEN');
+  fails(() => transition({ ...permit, status: 'ACTIVE' }, { ...requester, id: 'other' }, 'close', context), 'FORBIDDEN');
+});
+test('duplicate slot and using one admin for both slots are refused', () => {
+  const p = { ...permit, status: 'PENDING_APPROVAL' as const };
+  fails(() => transition(p, owner, 'approve_area', context), 'FORBIDDEN');
+  fails(() => transition(p, admin, 'approve_safety', { now, approvals: [{ ...approvals[0], actorId: admin.id }] }), 'FORBIDDEN');
+});
+test('only non-terminal permits can be cancelled', () => {
+  for (const status of statuses) {
+    if (['REJECTED', 'EXPIRED', 'CANCELLED', 'CLOSED_VERIFIED'].includes(status)) assert.throws(() => transition({ ...permit, status }, requester, 'cancel', context));
+    else assert.equal(transition({ ...permit, status }, requester, 'cancel', context), 'CANCELLED');
+  }
+});
+test('extensions are independent safety decisions with cumulative cap', () => {
+  const p = { ...permit, status: 'ACTIVE' as const };
+  assert.equal(transition(p, requester, 'request_extension', context), 'ACTIVE');
+  fails(() => transition(p, requester, 'approve_extension', { ...context, hasPendingExtension: true }), 'FORBIDDEN');
+  fails(() => transition(p, requester, 'request_extension', { ...context, hasPendingExtension: true }), 'EXTENSION_PENDING');
+  fails(() => transition({ ...p, extendedHours: 3 }, safety, 'approve_extension', { ...context, hasPendingExtension: true, extensionHours: 2 }), 'EXTENSION_CAP');
+});
+test('evacuation exits remain recordable after suspension or expiry', () => {
+  const p = { ...permit, type: 'CONFINED_SPACE' as const, status: 'SUSPENDED' as const };
+  assert.equal(transition(p, safety, 'exit', { ...context, openEntrants: 1 }), 'SUSPENDED');
+  assert.equal(transition({ ...p, status: 'EXPIRED' }, safety, 'exit', { ...context, openEntrants: 1 }), 'EXPIRED');
+  fails(() => transition({ ...p, status: 'ACTIVE' }, requester, 'close', { ...context, openEntrants: 1 }), 'ENTRANTS_INSIDE');
+});
+test('UI available actions uses the same policy as the backend', () => {
+  const p = { ...permit, status: 'ACTIVE' as const };
+  assert(!availableActions(p, requester, context).includes('approve_area'));
+  assert(availableActions(p, safety, context).includes('suspend'));
+  assert(!availableActions(p, { ...safety, active: false }, context).length);
+});
+test('partial drafts save while unknown payload fields are rejected', () => {
+  assert.equal(validateContent(emptyContent()).title, '');
+  assert.throws(() => validateContent({ ...emptyContent(), status: 'ACTIVE' }), DomainError);
+  assert.throws(() => validateContent({ ...emptyContent(), typeData: { fakeField: 'x' } }), DomainError);
+  assert.throws(() => validateContent(emptyContent(), true, now), DomainError);
+});
+test('each type shares registry validation and its distinct required fields', () => {
+  for (const type of Object.keys(typeDefinitions) as Permit['type'][]) {
+    const fields: Record<string, string | boolean | number> = {};
+    for (const f of typeDefinitions[type].fields) fields[f.key] = f.kind === 'checkbox' ? true : f.kind === 'number' ? (f.key === 'oxygen' ? 20.9 : f.min ?? 0) : f.kind === 'select' ? f.options![0] : f.kind === 'datetime-local' ? now.toISOString() : 'Verified';
+    const content = { ...emptyContent(type), equipmentId: '11111111-1111-4111-8111-111111111111', title: 'Inspection', team: 'Mechanical team', description: 'Inspect the asset', exactLocation: 'North access platform', plannedStart: permit.plannedStart, plannedEnd: permit.plannedEnd, hazards: ['Stored energy'], ppe: ['Gloves'], precautions: precautionsFor(type).map(p => p.key), typeData: fields };
+    assert.equal(validateContent(content, true, now).type, type);
+    const missing = { ...content, typeData: { ...fields } }; delete missing.typeData[typeDefinitions[type].fields[0].key];
+    assert.throws(() => validateContent(missing, true, now), DomainError);
+  }
+});
