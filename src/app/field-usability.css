@@ -1,0 +1,313 @@
+/* Readable operational labels and timings, including in a narrow field viewport. */
+@media screen {
+  .metric-label,
+  .filter-bar select,
+  .filter-bar input,
+  .register-tabs button,
+  .nav-link {
+    font-size: 14px;
+  }
+  .metric-note,
+  .expiry-strip > div > span,
+  .register-count,
+  .cell-secondary,
+  .permit-number {
+    font-size: 12px;
+    color: #63776a;
+  }
+  .permit-table th {
+    font-size: 13px;
+    color: #62776a;
+    white-space: normal;
+    line-height: 1.6;
+  }
+  .permit-title-link > strong {
+    font-size: 15px;
+  }
+  .type-label,
+  .cell-equipment,
+  .window-dates {
+    font-size: 14px;
+  }
+  .window-dates {
+    white-space: normal;
+  }
+  .badge {
+    font-size: 13px;
+    padding: 6px 8px;
+  }
+  .approval-progress small {
+    font-size: 11px;
+    color: #6c7c6d;
+  }
+  .revision-label {
+    font-size: 10px;
+  }
+  .permit-table th:first-child {
+    width: 29%;
+  }
+  .permit-table th:nth-child(2) {
+    width: 14%;
+  }
+  .permit-table th:nth-child(3) {
+    width: 17%;
+  }
+  .permit-table th:nth-child(4) {
+    width: 20%;
+  }
+  .permit-table th:nth-child(5) {
+    width: 17%;
+  }
+  .field-grid dt {
+    font-size: 14px;
+    color: #657969;
+  }
+  .field-grid dd {
+    font-size: 16px;
+  }
+  .authorization-banner > div:nth-of-type(1) > span {
+    font-size: 14px;
+  }
+  .authorization-time > strong {
+    font-size: 14px;
+  }
+  .sidebar-section-title h2,
+  .window-point strong,
+  .approver-line > div > strong {
+    font-size: 14px;
+  }
+  .window-point > div > span,
+  .window-zone,
+  .approver-line > div > span,
+  .approval-line-status {
+    font-size: 12px;
+    color: #647b69;
+  }
+  .work-description,
+  .precaution-list li {
+    font-size: 16px;
+  }
+  .action-panel h2 {
+    font-size: 16px;
+  }
+  .action-panel > .muted,
+  .detail-small-note p {
+    font-size: 13px;
+  }
+  .hazard-tag,
+  .ppe-tag {
+    font-size: 14px;
+  }
+  .demo-account strong {
+    font-size: 14px;
+  }
+  .demo-account small {
+    font-size: 12px;
+    color: #607565;
+  }
+  .demo-heading {
+    font-size: 11px;
+  }
+  .demo-heading > span + span,
+  .demo-heading code {
+    font-size: 11px;
+  }
+  .login-form-wrap > .muted {
+    font-size: 16px;
+  }
+  .login-form-wrap label {
+    font-size: 15px;
+  }
+  .demo-footnote {
+    font-size: 12px;
+  }
+  .audit-header strong {
+    font-size: 15px;
+  }
+  .audit-header time,
+  .audit-actor {
+    font-size: 12px;
+    color: #617a66;
+  }
+  .audit-comment,
+  .audit-diff,
+  .audit-detail,
+  .audit-state-change {
+    font-size: 14px;
+  }
+  .form-steps strong {
+    font-size: 14px;
+  }
+  .type-option > strong {
+    font-size: 16px;
+  }
+  .type-option > span {
+    font-size: 13px;
+    color: #677c6c;
+  }
+  .back-link,
+  .detail-tabs button {
+    font-size: 14px;
+  }
+  .form-caption,
+  .input-hint {
+    font-size: 13px;
+  }
+  .work-log div > small,
+  .extension-record > small,
+  .entry-row small {
+    font-size: 12px;
+    color: #657a67;
+  }
+}
+@media screen and (max-width: 1000px) {
+  .metric-note {
+    font-size: 12px;
+  }
+  .badge {
+    font-size: 12px;
+  }
+  .window-dates {
+    font-size: 14px;
+  }
+  .permit-table td:nth-child(3) > .cell-secondary {
+    font-size: 12px;
+  }
+  .form-steps strong {
+    font-size: 12px;
+  }
+  .detail-sidebar .panel {
+    min-width: 0;
+  }
+  .window-point strong {
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  .approver-line > div > strong {
+    font-size: 13px;
+  }
+  .approver-line > div > span {
+    font-size: 12px;
+  }
+  .field-grid dd {
+    font-size: 16px;
+  }
+  .demo-account > span:nth-child(2) {
+    display: block;
+  }
+}
+@media screen and (max-width: 760px) {
+  .metric-label {
+    font-size: 13px;
+  }
+  .metric-note {
+    font-size: 11px;
+  }
+  .filter-bar select {
+    font-size: 13px;
+  }
+  .permit-table td:nth-child(3) > .cell-secondary {
+    display: block;
+    margin-left: 0;
+    margin-top: 4px;
+    font-size: 13px;
+  }
+  .permit-table .window-dates {
+    font-size: 13px;
+  }
+  .permit-table td:nth-child(4) .cell-secondary {
+    font-size: 12px;
+  }
+  .badge {
+    font-size: 12px;
+    padding: 6px;
+  }
+  .type-label {
+    font-size: 13px;
+  }
+  .permit-table .type-label {
+    font-size: 13px;
+  }
+  .demo-account small {
+    font-size: 11px;
+  }
+  .demo-account strong {
+    font-size: 13px;
+  }
+  .field-grid dt {
+    font-size: 13px;
+  }
+  .form-steps strong {
+    font-size: 12px;
+  }
+  .type-option > strong {
+    font-size: 15px;
+  }
+  .type-option > span {
+    font-size: 13px;
+  }
+  .form-navigation > div > .button {
+    font-size: 13px;
+  }
+  .check-option {
+    min-height: 44px;
+    font-size: 15px;
+  }
+  .authorization-time {
+    flex-wrap: wrap;
+  }
+  .authorization-time .badge {
+    font-size: 13px;
+  }
+  .detail-sidebar {
+    grid-template-columns: 1fr;
+  }
+  .action-panel,
+  .detail-small-note {
+    grid-column: auto;
+  }
+  .sidebar-section-title h2 {
+    font-size: 16px;
+  }
+  .window-point strong {
+    font-size: 16px;
+  }
+  .window-point > div > span,
+  .window-zone {
+    font-size: 13px;
+  }
+  .approver-line > div > strong {
+    font-size: 15px;
+  }
+  .approver-line > div > span {
+    font-size: 13px;
+  }
+  .audit-header time,
+  .audit-actor {
+    font-size: 12px;
+  }
+  .audit-comment,
+  .audit-diff {
+    font-size: 14px;
+  }
+  .detail-heading h1 {
+    font-size: 26px;
+  }
+  .field-shell .authorization-banner {
+    position: static;
+  }
+  .field-shell .detail-layout {
+    display: flex;
+    flex-direction: column;
+  }
+  .field-shell .detail-sidebar {
+    order: -1;
+    width: 100%;
+  }
+  .field-shell .detail-main {
+    width: 100%;
+  }
+  .field-shell .detail-small-note {
+    display: none;
+  }
+}
