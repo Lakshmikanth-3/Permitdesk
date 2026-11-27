@@ -215,7 +215,10 @@ test("all five adaptive drafts persist, register filters work, and QR opens an a
       .click();
     await expect(page.getByLabel(item.field)).toHaveValue(item.value);
     if (item.field === "Excavation depth")
-      await page.screenshot({ path: ".local/qa/excavation-form.png", fullPage: true });
+      await page.screenshot({
+        path: ".local/qa/excavation-form.png",
+        fullPage: true,
+      });
   }
   await page.goto("/");
   await expect(
@@ -304,8 +307,16 @@ test("gas retest, overlap warnings, extension approval and rejection dialogs wor
         safety.getByRole("region", { name: "Start readiness" }),
       ).toContainText("Oxygen must be 19.5-23.5%");
       await safety.setViewportSize({ width: 390, height: 844 });
-      await expect.poll(() => safety.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-      await safety.getByRole("region", { name: "Start readiness" }).screenshot({ path: ".local/qa/readiness-mobile.png" });
+      await expect
+        .poll(() =>
+          safety.evaluate(
+            () => document.documentElement.scrollWidth <= window.innerWidth,
+          ),
+        )
+        .toBe(true);
+      await safety
+        .getByRole("region", { name: "Start readiness" })
+        .screenshot({ path: ".local/qa/readiness-mobile.png" });
       await safety.setViewportSize({ width: 1440, height: 1000 });
     } else {
       await expect(
@@ -476,6 +487,39 @@ test("administrator can create, assign and retire workspace records", async () =
   await expect(
     page.getByRole("row").filter({ hasText: `QA-${run}` }),
   ).toContainText("Inactive");
+  await page.close();
+});
+
+test("session startup shows recovery and confirms identity before showing controls", async () => {
+  const page = await contexts.requester.newPage();
+  let attempts = 0;
+  await page.route("**/api/session", async (route) => {
+    attempts++;
+    if (attempts === 1)
+      await route.fulfill({
+        status: 503,
+        contentType: "application/json",
+        body: JSON.stringify({
+          error: "Temporary connection failure",
+          code: "UNAVAILABLE",
+        }),
+      });
+    else await route.continue();
+  });
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "Connection interrupted", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Permit register", exact: true }),
+  ).toHaveCount(0);
+  await page
+    .getByRole("button", { name: "Retry connection", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Permit register", exact: true }),
+  ).toBeVisible();
+  expect(attempts).toBe(2);
   await page.close();
 });
 

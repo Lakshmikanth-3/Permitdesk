@@ -13,10 +13,10 @@ import {
   X,
 } from "lucide-react";
 import { useAuth } from "./providers";
-import { Loading, Mark, roleLabel } from "./ui";
+import { ErrorBanner, Loading, Mark, roleLabel } from "./ui";
 import { send } from "./api-client";
 export function Shell({ children }: { children: React.ReactNode }) {
-  const { user, loading, setUser } = useAuth();
+  const { user, loading, setUser, sessionError, retrySession } = useAuth();
   const path = usePathname();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -24,10 +24,21 @@ export function Shell({ children }: { children: React.ReactNode }) {
     setOpen(false);
   }, [path]);
   useEffect(() => {
-    if (!loading && !user && path !== "/login")
+    if (!loading && !user && !sessionError && path !== "/login")
       router.replace(`/login?next=${encodeURIComponent(path)}`);
-  }, [loading, user, path, router]);
+  }, [loading, user, sessionError, path, router]);
   if (path === "/login") return children;
+  if (!loading && sessionError)
+    return (
+      <main className="session-recovery" aria-label="Connection problem">
+        <h1>Connection interrupted</h1>
+        <ErrorBanner message={sessionError} />
+        <p>Your session must be confirmed before work controls are shown.</p>
+        <button className="button primary" onClick={retrySession}>
+          Retry connection
+        </button>
+      </main>
+    );
   if (loading || !user) return <Loading />;
   const field = path.startsWith("/field/");
   const nav = [
