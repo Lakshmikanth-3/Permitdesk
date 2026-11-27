@@ -1,4 +1,35 @@
 /* Readable operational labels and timings, including in a narrow field viewport. */
+.gas-test-record {
+  border-top: 1px solid var(--line);
+  margin-top: 24px;
+  padding-top: 24px;
+}
+.gas-test-comment {
+  white-space: pre-wrap;
+  color: var(--muted);
+  font-size: 14px;
+  margin-top: 18px;
+}
+@media screen and (max-width: 760px) {
+  .filter-bar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .filter-bar .search-input {
+    grid-column: 1 / -1;
+  }
+  .filter-bar select {
+    min-width: 0;
+    width: 100%;
+  }
+  .filter-bar .filter-toggle {
+    justify-self: start;
+    min-width: 80px;
+  }
+  .filter-bar .filter-toggle span {
+    display: inline;
+  }
+}
 @media screen {
   .metric-label,
   .filter-bar select,

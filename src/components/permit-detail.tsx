@@ -25,6 +25,7 @@ import {
   Approval,
   AuditEvent,
   Extension,
+  GasTest,
   Permit,
   Status,
 } from "@/domain/model";
@@ -47,6 +48,11 @@ import {
 } from "./ui";
 import { PermitFields } from "./permit-fields";
 import { Signature } from "./signature";
+import {
+  GasReadings,
+  GasRetestButton,
+  GasRetestHistory,
+} from "./gas-monitoring";
 interface Entry {
   id: string;
   name: string;
@@ -68,6 +74,7 @@ interface Detail {
   workLogs: WorkLog[];
   entries: Entry[];
   extensions: (Extension & { decisionName?: string })[];
+  gasTests: GasTest[];
   warnings: Permit[];
   actions: Action[];
   serverTime: string;
@@ -230,6 +237,11 @@ export function PermitDetail({
         <ChevronLeft size={17} />
         {fieldMode ? "Permit register" : "All permits"}
       </Link>
+      {fieldMode && (
+        <Link className="button secondary no-print" href={`/permits/${id}`}>
+          Full permit & work log
+        </Link>
+      )}
       <div className="page-heading detail-heading">
         <div>
           <div className="permit-detail-kicker">
@@ -423,6 +435,7 @@ export function PermitDetail({
                 </div>
                 <PermitFields permit={p} />
               </section>
+              <GasRetestHistory type={p.type} tests={data.gasTests} />
               <Controls permit={p} />
             </div>
           )}
@@ -747,6 +760,9 @@ export function PermitDetail({
           </section>
           <section className="panel action-panel no-print">
             <h2>Permit actions</h2>
+            {allowed("record_gas_test") && (
+              <GasRetestButton permit={p} onUpdated={load} />
+            )}
             {!available.filter(
               (a) => !["amend", "exit", "enter", "log_work"].includes(a),
             ).length && (
@@ -1177,6 +1193,7 @@ function AuditItem({
       EXTENSION_REQUESTED: "Extension requested",
       EXTENSION_APPROVED: "Extension approved",
       EXTENSION_REJECTED: "Extension rejected",
+      GAS_TEST_RECORDED: "Gas retest recorded",
     }[e.action] ?? "Permit updated";
   if (e.action === "FIELD_EDITED")
     title = `${fieldLabels[String(after?.field)] ?? String(after?.field).replaceAll("_", " ")} edited`;
@@ -1250,6 +1267,14 @@ function AuditItem({
           {roleLabel[String(after?.role)]} · Revision{" "}
           {String(after?.contentRevision)}
         </span>
+      )}
+      {e.action === "GAS_TEST_RECORDED" && (
+        <div className="audit-diff">
+          <h3>Previous test</h3>
+          <GasReadings type={permit.type} data={before ?? {}} />
+          <h3>New test</h3>
+          <GasReadings type={permit.type} data={after ?? {}} />
+        </div>
       )}
       {[
         "EXTENSION_REQUESTED",
