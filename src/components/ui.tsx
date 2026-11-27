@@ -1,6 +1,14 @@
 "use client";
 import { useEffect, useState } from "react";
-import { AlertCircle, Flame, HardHat, KeyRound, Shovel, Wind, X } from "lucide-react";
+import {
+  AlertCircle,
+  Flame,
+  HardHat,
+  KeyRound,
+  Shovel,
+  Wind,
+  X,
+} from "lucide-react";
 import { PermitType, Status } from "@/domain/model";
 import { typeDefinitions } from "@/domain/permit-types";
 export const roleLabel: Record<string, string> = {

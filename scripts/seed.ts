@@ -67,10 +67,14 @@ export function sampleTypeData(
         depth: 1.8,
         diggingMethod: "Hand digging",
         utilityClearanceRef: "UC-204 / survey drawing UG-18 revision B",
-        undergroundServices: "Water line located and marked. Electrical route traced; agreed exclusion zone marked with the utility owner.",
-        groundProtection: "Competent person selected trench shielding under design TS-18; adjacent foundations assessed before digging.",
-        safeAccess: "Inspected secured ladder at east end; access kept clear and escape route briefed.",
-        waterControls: "Stop on rain or water ingress. Pump and discharge route prepared; reinspect before resuming.",
+        undergroundServices:
+          "Water line located and marked. Electrical route traced; agreed exclusion zone marked with the utility owner.",
+        groundProtection:
+          "Competent person selected trench shielding under design TS-18; adjacent foundations assessed before digging.",
+        safeAccess:
+          "Inspected secured ladder at east end; access kept clear and escape route briefed.",
+        waterControls:
+          "Stop on rain or water ingress. Pump and discharge route prepared; reinspect before resuming.",
         competentPerson: "V. Karthik, excavation supervisor",
         inspectionTime: now.toISOString(),
         utilitiesMarked: true,
@@ -296,8 +300,13 @@ export async function seed() {
           "Stored energy",
         ];
       if (s.type === "EXCAVATION") {
-        content.hazards = ["Ground collapse", "Underground services", "Water ingress"];
-        content.exactLocation = "Ground-level trench east of PR-101, between marked survey stakes E1 and E2";
+        content.hazards = [
+          "Ground collapse",
+          "Underground services",
+          "Water ingress",
+        ];
+        content.exactLocation =
+          "Ground-level trench east of PR-101, between marked survey stakes E1 and E2";
       }
       if (s.key === "closed-hot") content.typeData.hotWorkType = "Grinding";
       let p = await createPermit(requester, content);

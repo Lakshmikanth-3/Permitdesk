@@ -633,14 +633,19 @@ test("electrical submission and submitted edits reject a contradictory equipment
   const now = await databaseNow();
   let p = await create("ELECTRICAL_LOTO", {
     equipmentId: "40000000-0000-4000-8000-000000000004",
-    typeData: { ...sampleTypeData("ELECTRICAL_LOTO", now), equipmentTag: "WRONG-99" },
+    typeData: {
+      ...sampleTypeData("ELECTRICAL_LOTO", now),
+      equipmentTag: "WRONG-99",
+    },
   });
   const denied = await action(p, "submit");
   assert.equal(denied.status, 422);
   assert.equal(denied.body.code, "EQUIPMENT_TAG_MISMATCH");
   p = await fresh(p);
   assert.equal(p.status, "DRAFT");
-  const content = Object.fromEntries(Object.keys(emptyContent()).map((key) => [key, p[key as keyof Permit]]));
+  const content = Object.fromEntries(
+    Object.keys(emptyContent()).map((key) => [key, p[key as keyof Permit]]),
+  );
   content.typeData = { ...p.typeData, equipmentTag: "MCC-03" };
   const corrected = await api(`/permits/${p.id}`, "PATCH", {
     expectedRevision: p.revision,
@@ -654,7 +659,10 @@ test("electrical submission and submitted edits reject a contradictory equipment
   const revised = await api(`/permits/${p.id}`, "PATCH", {
     expectedRevision: p.revision,
     comment: "Attempted contradictory isolation tag",
-    content: { ...content, typeData: { ...p.typeData, equipmentTag: "WRONG-99" } },
+    content: {
+      ...content,
+      typeData: { ...p.typeData, equipmentTag: "WRONG-99" },
+    },
   });
   assert.equal(revised.status, 422);
   assert.equal(revised.body.code, "EQUIPMENT_TAG_MISMATCH");
@@ -682,13 +690,29 @@ test("excavation uses shared validation, approvals, lifecycle and immutable audi
   p = await fresh(p);
   assert.equal((await action(p, "close")).status, 200);
   p = await fresh(p);
-  assert.equal((await action(p, "verify", "safety", { areaClean: true, equipmentSafe: true })).status, 200);
+  assert.equal(
+    (
+      await action(p, "verify", "safety", {
+        areaClean: true,
+        equipmentSafe: true,
+      })
+    ).status,
+    200,
+  );
   p = await fresh(p);
   assert.equal(p.status, "CLOSED_VERIFIED");
   const detail = await api(`/permits/${p.id}`);
   assert.equal(detail.body.approvals.length, 2);
-  assert.equal(detail.body.permit.typeData.utilityClearanceRef, sampleTypeData("EXCAVATION", now).utilityClearanceRef);
-  assert(detail.body.audit.some((event: any) => event.action === "STATE_CHANGED" && event.toValue === "CLOSED_VERIFIED"));
+  assert.equal(
+    detail.body.permit.typeData.utilityClearanceRef,
+    sampleTypeData("EXCAVATION", now).utilityClearanceRef,
+  );
+  assert(
+    detail.body.audit.some(
+      (event: any) =>
+        event.action === "STATE_CHANGED" && event.toValue === "CLOSED_VERIFIED",
+    ),
+  );
 });
 
 test("the expiry timer persists expiry without browser or API reads", async () => {
