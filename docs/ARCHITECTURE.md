@@ -38,6 +38,8 @@ Requesters edit their own draft or unactivated submission. Safety officers may a
 
 ## Atomic changes and concurrency
 
+For electrical isolation, the typed equipment tag must match the selected equipment's tag at submission and on submitted amendments. Drafts may remain incomplete. This prevents approving contradictory asset identities; failed edits leave the original permit and its revisions unchanged.
+
 Atmospheric retests are append-only `gas_tests` records, not edits to the approved scope. An independent safety officer/admin may record them while a gas-dependent permit is suspended and valid. Physical numeric bounds are validated, but unsafe observations are accepted so the record remains truthful. Resume and confined-space entry evaluate the newest test against site limits and freshness. Tests must follow the latest suspension and cannot precede another observation. Database triggers protect these rules and prohibit updates/deletes; each reading also creates a readable before/after audit entry. Recording a test does not resume work, extend validity or invalidate existing approvals. The form initializes its timestamp from a fresh server response after suspension, rather than a rounded client countdown.
 
 Lock the permit row before an action, recheck time, revision, state, role and area access, then write the state/decision and audit event in the same transaction. Use expected revision from clients to reject stale updates. Unique constraints prevent duplicate current decisions and multiple pending extensions. Read fresh database time after waiting for the lock so a queued request cannot activate using stale time.

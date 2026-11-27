@@ -573,6 +573,11 @@ export function PermitForm({ id: initialId }: { id?: string }) {
                             />
                           )}{" "}
                           {field.hint && <small>{field.hint}</small>}
+                          {field.key === "equipmentTag" && selectedEquipment && (
+                            <small>
+                              Must match selected equipment: {selectedEquipment.tag}
+                            </small>
+                          )}
                         </>
                       )}
                     </label>

@@ -629,6 +629,42 @@ test("confined-space retests require both toxic-gas readings and reject expired 
   assert.equal(expired.body.code, "PERMIT_EXPIRED");
 });
 
+test("electrical submission and submitted edits reject a contradictory equipment tag", async () => {
+  const now = await databaseNow();
+  let p = await create("ELECTRICAL_LOTO", {
+    equipmentId: "40000000-0000-4000-8000-000000000004",
+    typeData: { ...sampleTypeData("ELECTRICAL_LOTO", now), equipmentTag: "WRONG-99" },
+  });
+  const denied = await action(p, "submit");
+  assert.equal(denied.status, 422);
+  assert.equal(denied.body.code, "EQUIPMENT_TAG_MISMATCH");
+  p = await fresh(p);
+  assert.equal(p.status, "DRAFT");
+  const content = Object.fromEntries(Object.keys(emptyContent()).map((key) => [key, p[key as keyof Permit]]));
+  content.typeData = { ...p.typeData, equipmentTag: "MCC-03" };
+  const corrected = await api(`/permits/${p.id}`, "PATCH", {
+    expectedRevision: p.revision,
+    comment: "Corrected the isolation tag to match the selected MCC",
+    content,
+  });
+  assert.equal(corrected.status, 200, JSON.stringify(corrected.body));
+  p = await fresh(p);
+  assert.equal((await action(p, "submit")).status, 200);
+  p = await fresh(p);
+  const revised = await api(`/permits/${p.id}`, "PATCH", {
+    expectedRevision: p.revision,
+    comment: "Attempted contradictory isolation tag",
+    content: { ...content, typeData: { ...p.typeData, equipmentTag: "WRONG-99" } },
+  });
+  assert.equal(revised.status, 422);
+  assert.equal(revised.body.code, "EQUIPMENT_TAG_MISMATCH");
+  const unchanged = await fresh(p);
+  assert.equal(unchanged.revision, p.revision);
+  assert.equal(unchanged.contentRevision, p.contentRevision);
+  assert.equal(unchanged.status, "PENDING_APPROVAL");
+  assert.equal(unchanged.typeData.equipmentTag, "MCC-03");
+});
+
 test("the expiry timer persists expiry without browser or API reads", async () => {
   const now = await databaseNow();
   const p = await submitted("WORKING_AT_HEIGHT", {

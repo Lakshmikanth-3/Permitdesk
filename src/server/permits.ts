@@ -71,10 +71,14 @@ export async function approvalRows(id: string, client?: PoolClient) {
     client,
   );
 }
-async function equipmentArea(equipmentId: string | null, client: PoolClient) {
+async function equipmentArea(
+  equipmentId: string | null,
+  client: PoolClient,
+  expectedTag?: unknown,
+) {
   if (!equipmentId) return null;
-  const equipment = await one<{ areaId: string }>(
-    "SELECT e.area_id FROM equipment e JOIN areas a ON a.id=e.area_id WHERE e.id=$1 AND e.active AND a.active",
+  const equipment = await one<{ areaId: string; tag: string }>(
+    "SELECT e.area_id,e.tag FROM equipment e JOIN areas a ON a.id=e.area_id WHERE e.id=$1 AND e.active AND a.active",
     [equipmentId],
     client,
   );
@@ -84,6 +88,13 @@ async function equipmentArea(equipmentId: string | null, client: PoolClient) {
     "Choose active equipment in an active area",
     422,
   );
+  if (expectedTag !== undefined)
+    ensure(
+      String(expectedTag).trim() === equipment.tag,
+      "EQUIPMENT_TAG_MISMATCH",
+      `The isolation equipment tag must match the selected equipment (${equipment.tag})`,
+      422,
+    );
   return equipment.areaId;
 }
 export async function catalog() {
@@ -291,7 +302,13 @@ export async function amendPermit(id: string, actor: Actor, raw: unknown) {
         p.status !== "DRAFT",
         c.now,
       );
-      const areaId = await equipmentArea(content.equipmentId, client);
+      const areaId = await equipmentArea(
+        content.equipmentId,
+        client,
+        p.status !== "DRAFT" && content.type === "ELECTRICAL_LOTO"
+          ? content.typeData.equipmentTag
+          : undefined,
+      );
       if (freshActor.role === "SAFETY_OFFICER") {
         // Safety can document site precautions/readings; job scope remains with the requester.
         const allowed = ["precautions", "additionalPrecautions", "typeData"];
@@ -407,6 +424,11 @@ export async function actOnPermit(id: string, actor: Actor, raw: unknown) {
           Object.fromEntries(contentKeys.map((k) => [k, p[k]])),
           true,
           c.now,
+        );
+        await equipmentArea(
+          p.equipmentId,
+          client,
+          p.type === "ELECTRICAL_LOTO" ? p.typeData.equipmentTag : undefined,
         );
         const candidates = await rows<{ role: string }>(
           `SELECT DISTINCT u.role FROM users u LEFT JOIN user_areas ua ON ua.user_id=u.id WHERE u.active AND u.id<>$1 AND (u.role='SAFETY_OFFICER' OR (u.role='AREA_OWNER' AND ua.area_id=$2))`,
