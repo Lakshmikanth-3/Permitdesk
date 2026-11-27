@@ -6,9 +6,9 @@ Last updated: 27 November 2026. This records observed results, not intended futu
 
 The latest domain suite passed 17 tests and the PostgreSQL/API suite passed 17. The latter includes append-only gas retests, preserved approvals and scope, unsafe-result resume rejection, contradictory LOTO equipment-tag rejection, and an actual expiry-worker timer that persists expiry and a System audit without browser or API reads. Both migrations were applied locally.
 
-Five Chrome scenarios passed across runs: four in the full run and the corrected gas-retest scenario in a focused rerun. Coverage includes all four adaptive drafts, reload/persistence, register filters, authenticated QR view, administration, the full height-permit lifecycle, conflict warnings, extension approval, mandatory rejection reasons, gas retest history and elapsed work logging. The work-log test waits a real authorized minute; it does not rewrite timestamps. Production compilation passed with the corrected retest form.
+The latest full Chrome run passed all five scenarios in 1.5 minutes on the final LOTO-validation build. Coverage includes all four adaptive drafts, reload/persistence, register filters, authenticated QR view, administration, the full height-permit lifecycle, conflict warnings, extension approval, mandatory rejection reasons, gas retest history and elapsed work logging. The work-log test waits a real authorized minute; it does not rewrite timestamps. Production compilation passed with the corrected retest form and electrical equipment check.
 
-The earlier CI result below applies to its named commit, not subsequent changes. The earlier suite counts are retained as historical evidence.
+The final implementation commit `819c45c9e64f8dacfda257e8df2619f05f47111f` passed [Linux/PostgreSQL CI run 46036056710](https://github.com/Lakshmikanth-3/permitdesk/actions/runs/46036056710). The earlier CI result below applies to its named commit. Earlier suite counts are retained as historical evidence.
 
 ## Earlier verified checks
 
