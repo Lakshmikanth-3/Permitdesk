@@ -146,6 +146,33 @@ after(async () => {
   await adminPool.end();
 });
 
+test("the populated seed expires its example and reruns without reviving or duplicating permits", async () => {
+  const example = await one<Permit>(
+    "SELECT p.* FROM permits p JOIN demo_seed_records d ON d.permit_id=p.id WHERE d.key='expired-hot'",
+  );
+  assert(example);
+  assert.equal(example.status, "EXPIRED");
+  const before = await one<{ count: string }>(
+    "SELECT count(*) AS count FROM permits",
+  );
+  const history = await rows(
+    "SELECT * FROM audit_events WHERE permit_id=$1 ORDER BY id",
+    [example.id],
+  );
+  await seed();
+  const after = await one<{ count: string }>(
+    "SELECT count(*) AS count FROM permits",
+  );
+  assert.equal(after?.count, before?.count);
+  assert.deepEqual(await fresh(example), example);
+  assert.deepEqual(
+    await rows("SELECT * FROM audit_events WHERE permit_id=$1 ORDER BY id", [
+      example.id,
+    ]),
+    history,
+  );
+});
+
 test("HTTP auth: sessions, origin checks, role checks and payload allowlist", async () => {
   assert.equal((await api("/permits", "GET", undefined, "none")).status, 401);
   assert.equal(

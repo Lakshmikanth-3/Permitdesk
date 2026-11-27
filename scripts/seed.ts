@@ -275,7 +275,7 @@ export async function seed() {
         plannedEnd: new Date(
           now.getTime() +
             (s.state === "EXPIRED"
-              ? 2500
+              ? 30000
               : s.state === "ACTIVE"
                 ? 90 * 60000
                 : 4 * 3600000),
@@ -384,7 +384,16 @@ export async function seed() {
       );
       console.log(`Seeded ${p.number}: ${s.state}`);
     }
-    await new Promise((resolve) => setTimeout(resolve, 2700));
+    const expiringExample = await one<{ plannedEnd: string }>(
+      "SELECT p.planned_end FROM permits p JOIN demo_seed_records d ON d.permit_id=p.id WHERE d.key='expired-hot' AND p.status<>'EXPIRED'",
+    );
+    if (expiringExample) {
+      const remaining =
+        Date.parse(expiringExample.plannedEnd) -
+        (await databaseNow()).getTime();
+      if (remaining > 0)
+        await new Promise((resolve) => setTimeout(resolve, remaining + 100));
+    }
     await expireDue();
     console.log(
       "Demo seed ready: 4 role users, 2 plants, 4 areas, 6 equipment items and 11 permit scenarios.",
