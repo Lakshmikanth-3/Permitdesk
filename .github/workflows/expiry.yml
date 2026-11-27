@@ -23,6 +23,7 @@ jobs:
             throw new Error('The production scheduler secret is missing');
           for (let attempt = 1; attempt <= 3; attempt++) {
             try {
+              const startedAt = new Date().toISOString();
               const response = await fetch(`${process.env.APP_URL}/api/cron/expire`, {
                 headers: { Authorization: `Bearer ${process.env.CRON_SECRET}` },
                 signal: AbortSignal.timeout(25000),
@@ -31,7 +32,7 @@ jobs:
               const result = await response.json();
               if (!Number.isInteger(result.expired) || result.expired < 0)
                 throw new Error('Expiry endpoint returned an invalid result');
-              console.log(JSON.stringify({ expired: result.expired, completedAt: new Date().toISOString() }));
+              console.log(JSON.stringify({ expired: result.expired, startedAt, completedAt: new Date().toISOString() }));
               break;
             } catch (error) {
               if (attempt === 3) throw error;
