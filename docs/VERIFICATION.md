@@ -4,6 +4,8 @@ Last updated: 27 November 2026. This records observed results, not intended futu
 
 ## Current local verification
 
+The primary repository is now [Lakshmikanth-3/ShiftPermit](https://github.com/Lakshmikanth-3/ShiftPermit). The existing 28 development commits were preserved when moving the source, with subsequent changes committed individually. Earlier CI links below point to the original repository and prove only their named commits; they are retained as historical evidence. No commit count is presented as evidence of quality or elapsed development time.
+
 The latest domain suite passed 20 tests and the PostgreSQL/API suite passed 18. Coverage includes append-only gas retests, preserved approvals and scope, unsafe-result resume rejection, contradictory LOTO equipment-tag rejection, readiness/back-end rule consistency, the fifth Excavation type's complete lifecycle, and an actual expiry-worker timer that persists expiry and a System audit without browser or API reads. All three migrations were applied locally. The idempotent seed added the eleventh scenario, a pending excavation.
 
 The latest full Chrome run passed all five scenarios in 1.5 minutes on the Excavation/readiness build. Coverage includes all five adaptive drafts, reload/persistence, register filters, authenticated QR view, administration, the full height-permit lifecycle, conflict warnings, extension approval, mandatory rejection reasons, gas retest history, readiness messages and elapsed work logging. The work-log test waits a real authorized minute; it does not rewrite timestamps. Production compilation passed. Captured excavation-form and mobile-readiness screens were visually inspected, and the mobile readiness view passed its horizontal-overflow check.
