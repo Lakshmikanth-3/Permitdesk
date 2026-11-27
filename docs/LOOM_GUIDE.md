@@ -43,7 +43,7 @@ Two requests can pass a browser check at the same time. A PostgreSQL row lock se
 
 **What happens when the browser is closed?**
 
-The deployment must have an actual unattended expiry job, independently verified. The API also enforces database time on every protected action. A browser timer is only a display aid. Do not say production cron works until its real run history has been inspected.
+Production has a five-minute GitHub Actions workflow calling an authenticated expiry endpoint. Show its successful execution and PTW-01030's System audit as evidence of expiry without a browser read. The observed job was manually dispatched; do not claim an automatic schedule event was observed until it appears in Actions. API time-window enforcement remains immediate even if a runner is delayed.
 
 **Could someone approve their own request as admin?**
 
@@ -60,6 +60,8 @@ An exit accounts for a person leaving danger. Blocking that record would not mak
 **What would you improve next?**
 
 Choose one real limitation you understand. For example: replace the two-slot routing with a small policy service for substitutes and delegated areas, retaining revision-bound decisions and self-approval checks. Or add server-backed pagination and explicit monitoring/retest records without introducing the excluded realtime scope.
+
+A concrete rewrite you can discuss is the client request wrapper: bounded read timeouts, deliberate retries and a clearer connection-failure state would improve startup on an unreliable network. The initial remote Chrome run exposed stalled page requests; the affected flows passed on rerun. Never silently retry work/approval mutations: their outcome may already have committed, so refresh the revision first.
 
 ## Final check
 

@@ -1,6 +1,17 @@
 # Verification record
 
-Last updated: 27 November 2026. This records observed results, not intended future work.
+Last updated: 28 November 2026 (IST). This records observed results, not intended future work.
+
+## Verified public deployment
+
+- Live application: https://shiftpermit.vercel.app on Vercel, backed by the dedicated `shiftpermit-db` Neon Free PostgreSQL resource. Runtime functions are configured in Singapore. Three migrations and demo data were applied in the cloud; first-time seeding is an explicit build-only opt-in.
+- Public `/api/health` returned 200 with `database: postgresql` without Vercel authentication or a bypass token.
+- All four demo logins and Secure/HttpOnly session cookies passed. Direct live HTTP checks rejected anonymous permit/cron access, requester admin access, area-owner permit creation, forged status fields, cross-origin writes, draft activation/work logging, and admin self-approval in both slots.
+- All five Chrome scenarios passed on production across runs: three in the initial full run and both affected cases in a successful focused rerun. Initial failures were stalled page requests; this is not represented as a clean first run. Coverage includes five adaptive drafts, filters, QR, administration, gas retests, extensions, rejection, elapsed work, mobile views and the full approval-to-verified-handback lifecycle.
+- [Production expiry execution 46063478607](https://github.com/Lakshmikanth-3/ShiftPermit/actions/runs/46063478607) succeeded and returned `expired: 1`. Its request ran from `2026-11-27T20:25:09.217Z` to `20:25:10.797Z`. The untouched, unapproved PTW-01030 received its System EXPIRED audit at `20:25:10.672Z`, inside that execution window. The first subsequent detail read was at `20:31:01.056Z`, 350,384 ms after expiry was persisted.
+- The expiry workflow is active on default branch `main` with a five-minute schedule. Observed executions were `workflow_dispatch` tests, not scheduler-triggered events. The first automatic `schedule` event has not yet been observed. Queue delays and idle-repository suspension are documented in the README.
+- [Implementation CI run 46056251782](https://github.com/Lakshmikanth-3/ShiftPermit/actions/runs/46056251782) passed for `e3a738cd81ae6f271439a3c193cf9a9e7abd314f`: 20 domain tests, 19 PostgreSQL/API tests, type checking and production build. The new integration case verifies actual seed expiry and idempotent reruns.
+
 
 ## Current local verification
 
@@ -8,7 +19,7 @@ The primary repository is now [Lakshmikanth-3/ShiftPermit](https://github.com/La
 
 [ShiftPermit CI run 46043990785](https://github.com/Lakshmikanth-3/ShiftPermit/actions/runs/46043990785) passed for `a2b0b17edac218be8cb8df34e132e87d2cb3d72b`. The new repository is public and its main branch matched the local commit when verified.
 
-The latest domain suite passed 20 tests and the PostgreSQL/API suite passed 18. Coverage includes append-only gas retests, preserved approvals and scope, unsafe-result resume rejection, contradictory LOTO equipment-tag rejection, readiness/back-end rule consistency, the fifth Excavation type's complete lifecycle, and an actual expiry-worker timer that persists expiry and a System audit without browser or API reads. All three migrations were applied locally. The idempotent seed added the eleventh scenario, a pending excavation.
+The latest domain suite passed 20 tests and the PostgreSQL/API suite passed 19. Coverage includes append-only gas retests, preserved approvals and scope, unsafe-result resume rejection, contradictory LOTO equipment-tag rejection, readiness/back-end rule consistency, the fifth Excavation type's complete lifecycle, and an actual expiry-worker timer that persists expiry and a System audit without browser or API reads. All three migrations were applied locally. The idempotent seed added the eleventh scenario, a pending excavation.
 
 The latest full Chrome run passed all five scenarios in 1.5 minutes on the Excavation/readiness build. Coverage includes all five adaptive drafts, reload/persistence, register filters, authenticated QR view, administration, the full height-permit lifecycle, conflict warnings, extension approval, mandatory rejection reasons, gas retest history, readiness messages and elapsed work logging. The work-log test waits a real authorized minute; it does not rewrite timestamps. Production compilation passed. Captured excavation-form and mobile-readiness screens were visually inspected, and the mobile readiness view passed its horizontal-overflow check.
 
@@ -31,13 +42,10 @@ The Excavation/readiness implementation at `5d7fdf58856c9d1ada2ad511d83c7d345ba1
 
 ## Still required before final submission
 
-- Confirm a connected hosted PostgreSQL account, create the dedicated project and run the schema/seed there.
-- Publish the app at a public URL with the actual hosted database configured.
-- Enable and observe a successful production expiry scheduler run; verify persisted expiry and its audit event without depending on API reads or a browser timer.
-- Exercise the deployed auth and permit workflow, including direct API denial cases.
+- Observe the first automatic `schedule` execution. Manual job execution and persisted production expiry are already verified.
 - Record and review Lakshmikanth's camera-on 6-8 minute Loom, then attach its accessible URL.
 - Replace the pending links in the submission draft and confirm the actual deadline.
 
 ## Limits of the evidence
 
-Local and CI checks do not prove a working public deployment. Browser scenarios create persistent QA records, so use a dedicated demo environment. The local expiry process and timer are tested, but production cron is not yet configured or verified. No Loom has been recorded and no email has been sent.
+Production claims are limited to the observed checks above. Browser scenarios create persistent QA records in the dedicated demo. The external job has proven persisted expiry by manual dispatch; automatic cadence remains unobserved. No Loom has been recorded and no email has been sent.

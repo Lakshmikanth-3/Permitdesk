@@ -11,7 +11,7 @@ Source: https://www.cloutgency.com/web-development-intern plus the detailed assi
 Audit: the current ShiftPermit source is implemented and locally tested. [CI run 46044302039](https://github.com/Lakshmikanth-3/ShiftPermit/actions/runs/46044302039) passed for `85a36f932e3f78c3ef181a8c3a489c1722a9d7bf`: 20 domain tests, 18 PostgreSQL/API tests, type checking and production build. Five Chrome scenarios passed on the same application code. Checked implementation items do not claim a verified public deployment.
 
 - [x] Incremental Git history; GitHub repository public or private with tanzeel@opmaint.com invited.
-- [ ] Publicly reachable deployment with a real database and populated seed.
+- [x] Publicly reachable deployment with a real database and populated seed: https://shiftpermit.vercel.app. Public health, four-role login and direct API denials verified.
 - [x] README: reproducible setup, four role logins, assumptions, next work, known limitations, AI usage.
 - [ ] Camera-on Loom, 6-8 minutes: working demo, one code decision to defend, one weakness to rewrite.
 - [x] Submission email draft to tanzeel@opmaint.com, subject Web Dev Intern Assignment - <Your Name>.
@@ -72,7 +72,7 @@ Product research and three real PTW form references are documented in RESEARCH.m
 
 ## Extras, in priority order
 
-These extras are implemented and verified locally. Unattended production expiry remains open until the hosted scheduler is configured and observed. Excavation and the shared work-readiness explanation are also implemented and tested.
+These extras are implemented and verified locally. Production has an enabled external expiry workflow; execution evidence and any remaining timing-verification limits are recorded in VERIFICATION.md. Excavation and the shared work-readiness explanation are also implemented and tested.
 
 - [x] Unattended expiry worker plus read/action-time expiry checks; no browser dependency.
 - [x] Extension request before expiry: safety reapproval, bounded duration, immutable audit.

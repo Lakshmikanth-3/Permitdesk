@@ -4,13 +4,13 @@ A permit-to-work module for maintenance teams to authorize, monitor, and safely 
 
 Built by **Lakshmikanth** for the Opmaint Web Development Intern assignment. React + TypeScript, Next.js and PostgreSQL.
 
-**Repository:** [Lakshmikanth-3/ShiftPermit](https://github.com/Lakshmikanth-3/ShiftPermit). The application is named PermitDesk. Existing development commits are preserved in this repository; the repository move does not create new development history. [ShiftPermit clean-checkout CI](https://github.com/Lakshmikanth-3/ShiftPermit/actions/runs/46043990785) passed with PostgreSQL 17, including Excavation and readiness checks.
+**Repository:** [Lakshmikanth-3/ShiftPermit](https://github.com/Lakshmikanth-3/ShiftPermit). The application is named PermitDesk. Existing development commits are preserved in this repository; the repository move does not create new development history. [ShiftPermit clean-checkout CI](https://github.com/Lakshmikanth-3/ShiftPermit/actions/runs/46056251782) passed with PostgreSQL 17, including Excavation, readiness and hosted-seed regression checks.
 
-**Submission status:** the public deployment, hosted expiry verification and recorded Loom are pending. Do not treat the local preview as a deployed submission. See the [verification record](docs/VERIFICATION.md).
+**Live application:** [shiftpermit.vercel.app](https://shiftpermit.vercel.app). Hosted on Vercel with a dedicated Neon Free PostgreSQL database. All four demo logins and direct API permission checks have passed on the public deployment. The camera-on Loom and submission email are still pending. See the [verification record](docs/VERIFICATION.md).
 
 ## Run the populated app
 
-Requires Node.js 22.12+ and npm. No Docker or separately installed PostgreSQL is needed for the first option. The development-only `embedded-postgres` dependency starts a real PostgreSQL process and persists its data under ignored `.local/postgres/`.
+Requires Node.js 22.12+ within the 22.x series and npm. No Docker or separately installed PostgreSQL is needed for the first option. The development-only `embedded-postgres` dependency starts a real PostgreSQL process and persists its data under ignored `.local/postgres/`.
 
 ```sh
 npm ci
@@ -19,7 +19,7 @@ npm run demo
 
 Open **http://127.0.0.1:3107**. The command creates local database credentials, writes ignored `.env.local`, applies migrations, seeds the workspace, starts a 15-second expiry worker and starts Next.js. Leave the terminal running; Ctrl+C stops the processes it owns. An existing `.env.local` pointing to another database is preserved and causes the demo command to stop rather than silently replace it.
 
-The first dependency install downloads platform-specific PostgreSQL binaries. The seed itself takes a few seconds. Seeded permit windows are relative to seed time and expire normally; rerunning the idempotent seed does not revive old permits or alter their audit trails.
+The first dependency install downloads platform-specific PostgreSQL binaries. The initial seed waits for one real 30-second expiry window and normally completes within a minute locally. Seeded windows expire normally; rerunning the idempotent seed does not revive old permits or alter their audit trails. The shared public demo also contains records created during verification.
 
 ### Demo accounts
 
@@ -127,7 +127,19 @@ An elapsed permit is persisted as expired before returning a denied action. This
 
 The browser countdown is informational. API reads reconcile expiry and every protected action checks database time. The local worker calls `expire_due_permits()` every 15 seconds. A hosted deployment also needs a proven unattended scheduler: database `pg_cron` where supported, or a separately running worker. The authenticated `/api/cron/expire` endpoint is provided for an external scheduler.
 
-A production scheduler is **not yet verified**. Deployment instructions and final verification must establish it before the submission claims unattended expiry. A Vercel deployment alone does not run a persistent Node timer.
+Production uses [.github/workflows/expiry.yml](.github/workflows/expiry.yml): a five-minute GitHub Actions schedule calls the protected endpoint using `PERMITDESK_CRON_SECRET`, matching Vercel's `CRON_SECRET`. The workflow has no repository-token permissions and logs only counts and execution timestamps. Execution evidence, including the distinction between manual dispatch and scheduled events, is recorded in VERIFICATION.md.
+
+API authorization uses the exact end boundary regardless of housekeeping timing. Persisting expiry in the background is subject to the five-minute interval and GitHub runner delays. Public-repository schedules can be disabled after 60 days of inactivity; monitor the workflow. See [GitHub's schedule behavior](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule).
+
+### Vercel deployment
+
+- The linked project is `shiftpermit`; its production database is the dedicated `shiftpermit-db` Neon Free resource in Singapore. Runtime functions are also in Singapore.
+- The Neon integration provides pooled `DATABASE_URL` for requests and `DATABASE_URL_UNPOOLED` for migrations. Keep both private. Do not upload `.env.local` or `.local/`; `.vercelignore` excludes them explicitly.
+- Set production `APP_URL` to the verified HTTPS origin. Generate a random `CRON_SECRET` of at least 32 characters and store the same value in the GitHub Actions secret `PERMITDESK_CRON_SECRET`.
+- `vercel.json` runs `npm run db:prepare-hosted && npm run build`. Preparation is restricted to Vercel with a remote database and applies checksum-protected migrations using the direct connection.
+- First-time demo population is an explicit build-only opt-in: `npx vercel deploy --prod --build-env ALLOW_DEMO_SEED=true`. Ordinary builds migrate without seeding. The script does not revive old demo permits.
+- This project connects the database to production only. Preview deployments need their own database configuration.
+- The managed app credential cannot install `pg_cron` in Neon's maintenance database. Production therefore uses the external workflow; the SQL example under `db/ops/` is for providers where database cron installation is permitted.
 
 ## Decisions where the brief was silent
 
@@ -171,10 +183,11 @@ Set `BROWSER_BASE_URL` to use another deployment. Browser checks use separate ro
 
 ## Known limits and next work
 
-- Public deployment, production scheduler proof and camera-on Loom are pending.
+- Camera-on Loom recording and the final submission email are pending.
 - This is a shared demo with public role credentials. It models authorization rules but is not a certified safety system. Site policy requires plant-specific review before real operational use.
 - Other users' screens refresh every 30 seconds and on focus; server mutations enforce a suspension immediately. Websockets and notifications are intentionally excluded by the assignment.
 - The register returns up to 300 permits. A larger plant needs server-backed pagination and filtering across its full history.
+- The first remote Chrome run encountered stalled page requests; the two affected flows passed on focused rerun. More explicit request timeouts, retry controls and connection-status handling would improve the client.
 - Atmospheric readings are recorded manually; continuous gas-monitor integration and periodic monitoring records would be next safety work.
 - Gas retests are separate immutable observations during suspension, recorded by an independent safety officer/admin. Unsafe results are retained and prevent resumption. Original approved job data and approvals remain intact; resuming still requires a separate safety decision within the validity window.
 - Database triggers protect against application-level mutation, not a hostile database owner who can alter the schema. External immutable archival/signing is not implemented.
@@ -184,7 +197,7 @@ Set `BROWSER_BASE_URL` to use another deployment. Browser checks use separate ro
 
 ## AI usage
 
-AI assisted with domain research, the shared type registry, lifecycle/API implementation, responsive interface, seed data, test cases and documentation. The important decisions are documented rather than hidden. Lakshmikanth should personally review the code, run the demo and explain the transaction/expiry behavior and its limitations in the Loom and interview.
+AI assisted with domain research, the shared type registry, lifecycle/API implementation, responsive interface, seed data, test cases, deployment setup, production verification and documentation. The important decisions are documented rather than hidden. Lakshmikanth should personally review the code, run the demo and explain the transaction/expiry behavior and its limitations in the Loom and interview.
 
 ## Submission preparation
 

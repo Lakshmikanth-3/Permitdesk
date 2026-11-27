@@ -11,7 +11,7 @@ Hi Tanzeel,
 I'm submitting PermitDesk, my Permit to Work module for the Web Development Intern assignment.
 
 - GitHub repository: https://github.com/Lakshmikanth-3/ShiftPermit
-- Live deployed module: **pending deployment and hosted database verification**
+- Live deployed module: https://shiftpermit.vercel.app
 - Camera-on Loom (6-8 minutes): **pending recording by Lakshmikanth**
 
 The module covers the four permit types, independent area/safety approvals, server-enforced lifecycle rules, expiry, closure verification and an immutable audit timeline. I also added extension requests, area/time conflict warnings, a mobile field view, QR access and optional approval signatures.
