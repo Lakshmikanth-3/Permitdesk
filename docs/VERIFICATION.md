@@ -8,7 +8,7 @@ The latest domain suite passed 20 tests and the PostgreSQL/API suite passed 18. 
 
 The latest full Chrome run passed all five scenarios in 1.5 minutes on the Excavation/readiness build. Coverage includes all five adaptive drafts, reload/persistence, register filters, authenticated QR view, administration, the full height-permit lifecycle, conflict warnings, extension approval, mandatory rejection reasons, gas retest history, readiness messages and elapsed work logging. The work-log test waits a real authorized minute; it does not rewrite timestamps. Production compilation passed. Captured excavation-form and mobile-readiness screens were visually inspected, and the mobile readiness view passed its horizontal-overflow check.
 
-The final implementation commit `819c45c9e64f8dacfda257e8df2619f05f47111f` passed [Linux/PostgreSQL CI run 46036056710](https://github.com/Lakshmikanth-3/permitdesk/actions/runs/46036056710). The earlier CI result below applies to its named commit. Earlier suite counts are retained as historical evidence.
+The Excavation/readiness implementation at `5d7fdf58856c9d1ada2ad511d83c7d345ba113df` passed [Linux/PostgreSQL CI run 46043089539](https://github.com/Lakshmikanth-3/permitdesk/actions/runs/46043089539), including 20 domain tests, 18 integration tests, type checking and production compilation. The earlier CI result below applies to its named commit. Earlier suite counts are retained as historical evidence.
 
 ## Earlier verified checks
 

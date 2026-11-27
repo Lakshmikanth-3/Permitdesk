@@ -4,7 +4,7 @@ A permit-to-work module for maintenance teams to authorize, monitor, and safely 
 
 Built by **Lakshmikanth** for the Opmaint Web Development Intern assignment. React + TypeScript, Next.js and PostgreSQL.
 
-**Repository:** [Lakshmikanth-3/permitdesk](https://github.com/Lakshmikanth-3/permitdesk). [Clean-checkout CI](https://github.com/Lakshmikanth-3/permitdesk/actions/runs/45877382380) has passed with PostgreSQL 17.
+**Repository:** [Lakshmikanth-3/permitdesk](https://github.com/Lakshmikanth-3/permitdesk). [Clean-checkout CI](https://github.com/Lakshmikanth-3/permitdesk/actions/runs/46043089539) has passed with PostgreSQL 17, including Excavation and readiness checks.
 
 **Submission status:** the public deployment, hosted expiry verification and recorded Loom are pending. Do not treat the local preview as a deployed submission. See the [verification record](docs/VERIFICATION.md).
 
