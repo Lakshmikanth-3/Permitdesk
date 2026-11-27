@@ -11,6 +11,7 @@ import {
   availableActions,
   effectiveStatus,
   transition,
+  workReadiness,
 } from "../src/domain/lifecycle";
 import {
   emptyContent,
@@ -323,6 +324,89 @@ test("UI available actions uses the same policy as the backend", () => {
   assert(availableActions(p, safety, context).includes("suspend"));
   assert(!availableActions(p, { ...safety, active: false }, context).length);
 });
+test("readiness explains every blocker and activation enforces the same first failure", () => {
+  const p: Permit = {
+    ...permit,
+    type: "HOT_WORK",
+    status: "APPROVED",
+    plannedStart: new Date(now.getTime() + 60000).toISOString(),
+    typeData: { oxygen: 18, lel: 2, testTime: "2026-11-26T06:00:00Z" },
+  };
+  const blocked = workReadiness(p, { now, approvals: [] });
+  assert.deepEqual(
+    blocked.map((check) => check.passed),
+    [false, false, false],
+  );
+  assert.equal(blocked[0].error?.code, "TOO_EARLY");
+  assert.equal(blocked[1].error?.code, "MISSING_APPROVALS");
+  assert.equal(blocked[2].error?.code, "UNSAFE_ATMOSPHERE");
+  fails(
+    () => transition(p, requester, "activate", { now, approvals: [] }),
+    "TOO_EARLY",
+  );
+  const ready = {
+    ...p,
+    plannedStart: permit.plannedStart,
+    typeData: { oxygen: 20.9, lel: 0, testTime: now.toISOString() },
+  };
+  assert(workReadiness(ready, context).every((check) => check.passed));
+  assert.equal(transition(ready, requester, "activate", context), "ACTIVE");
+});
+
+test("readiness uses the approved revision, latest retest and exact expiry boundary", () => {
+  const p: Permit = {
+    ...permit,
+    type: "HOT_WORK",
+    status: "SUSPENDED",
+    contentRevision: 2,
+    typeData: { oxygen: 18, lel: 0, testTime: "2026-11-26T06:00:00Z" },
+  };
+  const latestGasTest = { oxygen: 20.9, lel: 0, testTime: now.toISOString() };
+  const checks = workReadiness(p, { ...context, latestGasTest });
+  assert.equal(
+    checks.find((check) => check.key === "approvals")?.passed,
+    false,
+  );
+  assert.equal(
+    checks.find((check) => check.key === "atmosphere")?.passed,
+    true,
+  );
+  assert.equal(p.typeData.oxygen, 18);
+  const approved = approvals.map((approval) => ({
+    ...approval,
+    contentRevision: 2,
+  }));
+  assert(
+    workReadiness(p, { now, approvals: approved, latestGasTest }).every(
+      (check) => check.passed,
+    ),
+  );
+  assert.equal(
+    transition(p, safety, "resume", {
+      now,
+      approvals: approved,
+      latestGasTest,
+    }),
+    "ACTIVE",
+  );
+  const expired = workReadiness(p, {
+    now: new Date(p.plannedEnd!),
+    approvals: approved,
+    latestGasTest,
+  });
+  assert.equal(expired[0].error?.code, "PERMIT_EXPIRED");
+});
+
+test("start-time gas freshness does not silently change the active work-log policy", () => {
+  const p: Permit = {
+    ...permit,
+    type: "HOT_WORK",
+    status: "ACTIVE",
+    typeData: { oxygen: 20.9, lel: 0, testTime: "2026-11-26T06:00:00Z" },
+  };
+  assert.equal(transition(p, requester, "log_work", context), "ACTIVE");
+});
+
 test("partial drafts save while unknown payload fields are rejected", () => {
   assert.equal(validateContent(emptyContent()).title, "");
   assert.throws(

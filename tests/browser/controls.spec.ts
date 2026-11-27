@@ -214,6 +214,8 @@ test("all five adaptive drafts persist, register filters work, and QR opens an a
       .getByRole("button", { name: "3 Site checks", exact: true })
       .click();
     await expect(page.getByLabel(item.field)).toHaveValue(item.value);
+    if (item.field === "Excavation depth")
+      await page.screenshot({ path: ".local/qa/excavation-form.png", fullPage: true });
   }
   await page.goto("/");
   await expect(
@@ -277,6 +279,9 @@ test("gas retest, overlap warnings, extension approval and rejection dialogs wor
     .getByRole("button", { name: "Suspend now", exact: true })
     .click();
   await expect(safety.getByText("STOP WORK", { exact: true })).toBeVisible();
+  await expect(
+    safety.getByRole("region", { name: "Start readiness" }),
+  ).toBeVisible();
   for (const oxygen of ["18", "20.9"]) {
     await safety
       .getByRole("button", { name: "Record gas retest", exact: true })
@@ -291,10 +296,22 @@ test("gas retest, overlap warnings, extension approval and rejection dialogs wor
       .getByRole("button", { name: "Record test", exact: true })
       .click();
     await expect(dialog).toHaveCount(0);
-    if (oxygen === "18")
+    if (oxygen === "18") {
       await expect(
         safety.getByRole("button", { name: "Resume work", exact: true }),
       ).toHaveCount(0);
+      await expect(
+        safety.getByRole("region", { name: "Start readiness" }),
+      ).toContainText("Oxygen must be 19.5-23.5%");
+      await safety.setViewportSize({ width: 390, height: 844 });
+      await expect.poll(() => safety.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      await safety.getByRole("region", { name: "Start readiness" }).screenshot({ path: ".local/qa/readiness-mobile.png" });
+      await safety.setViewportSize({ width: 1440, height: 1000 });
+    } else {
+      await expect(
+        safety.getByRole("region", { name: "Start readiness" }),
+      ).toContainText("Safety must resume the permit");
+    }
   }
   await safety
     .getByRole("button", { name: "Resume work", exact: true })

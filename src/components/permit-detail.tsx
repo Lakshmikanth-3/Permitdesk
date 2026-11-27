@@ -48,6 +48,7 @@ import {
 } from "./ui";
 import { PermitFields } from "./permit-fields";
 import { Signature } from "./signature";
+import { WorkReadiness } from "./work-readiness";
 import {
   GasReadings,
   GasRetestButton,
@@ -758,6 +759,12 @@ export function PermitDetail({
               Approval applies to revision {p.contentRevision}.
             </p>
           </section>
+          <WorkReadiness
+            permit={p}
+            approvals={data.approvals}
+            gasTests={data.gasTests}
+            now={now}
+          />
           <section className="panel action-panel no-print">
             <h2>Permit actions</h2>
             {allowed("record_gas_test") && (

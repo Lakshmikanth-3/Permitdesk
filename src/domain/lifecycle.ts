@@ -79,6 +79,88 @@ export function allApproved(p: Permit, approvals: Approval[]): boolean {
   const safety = current.find((a) => a.role === "SAFETY_OFFICER");
   return !!area && !!safety && area.actorId !== safety.actorId;
 }
+export interface ReadinessCheck {
+  key: "window" | "approvals" | "atmosphere";
+  label: string;
+  passed: boolean;
+  message: string;
+  error?: { code: string; status: number };
+}
+// These are the very same preconditions asserted by activate, resume and entry.
+// Readiness alone is never a state transition or permission to perform work.
+export function workReadiness(p: Permit, c: Context): ReadinessCheck[] {
+  const check = (
+    key: ReadinessCheck["key"],
+    label: string,
+    evaluate: () => void,
+    success: string,
+  ): ReadinessCheck => {
+    try {
+      evaluate();
+      return { key, label, passed: true, message: success };
+    } catch (error) {
+      if (!(error instanceof DomainError)) throw error;
+      return {
+        key,
+        label,
+        passed: false,
+        message: error.message,
+        error: { code: error.code, status: error.status },
+      };
+    }
+  };
+  const checks = [
+    check(
+      "window",
+      "Validity window",
+      () => {
+        ensure(
+          !!p.plannedStart && !!p.plannedEnd,
+          "INVALID_WINDOW",
+          "A complete validity window is required",
+        );
+        ensure(
+          Date.parse(p.plannedStart) <= c.now.getTime(),
+          "TOO_EARLY",
+          "Work cannot start before the planned start time",
+        );
+        ensure(
+          c.now.getTime() < Date.parse(p.plannedEnd),
+          "PERMIT_EXPIRED",
+          "This permit has expired. Raise a new permit.",
+        );
+      },
+      "Current time is inside the planned window",
+    ),
+    check(
+      "approvals",
+      "Independent approvals",
+      () => {
+        ensure(
+          allApproved(p, c.approvals),
+          "MISSING_APPROVALS",
+          "Both the area owner and safety officer must approve this revision",
+        );
+      },
+      "Area owner and safety signed this revision independently",
+    ),
+  ];
+  if (typeDefinitions[p.type].gasTestRequired)
+    checks.push(
+      check(
+        "atmosphere",
+        "Atmospheric test",
+        () => {
+          const atmosphere = c.latestGasTest
+            ? { ...p, typeData: { ...p.typeData, ...c.latestGasTest } }
+            : p;
+          validateAtmosphere(atmosphere, true, c.now);
+        },
+        "Latest gas readings meet site limits and are within 60 minutes",
+      ),
+    );
+  return checks;
+}
 export function transition(
   p: Permit,
   actor: Actor,
@@ -91,9 +173,6 @@ export function transition(
   const admin = actor.role === "ADMIN";
   const requester = admin || (own && actor.role === "REQUESTER");
   const safety = admin || actor.role === "SAFETY_OFFICER";
-  const atmosphere = c.latestGasTest
-    ? { ...p, typeData: { ...p.typeData, ...c.latestGasTest } }
-    : p;
   const allowed = (condition: boolean) =>
     ensure(
       condition,
@@ -109,27 +188,17 @@ export function transition(
         ? "This permit has expired. Stop work and raise a new permit."
         : `Cannot ${action.replaceAll("_", " ")} a permit in ${state.replaceAll("_", " ")}`,
     );
-  const validWindow = () => {
-    ensure(
-      !!p.plannedStart && !!p.plannedEnd,
-      "INVALID_WINDOW",
-      "A complete validity window is required",
+  const validWindow = (checkAtmosphere = false) => {
+    const failed = workReadiness(p, c).find(
+      (check) =>
+        !check.passed && (checkAtmosphere || check.key !== "atmosphere"),
     );
-    ensure(
-      Date.parse(p.plannedStart) <= c.now.getTime(),
-      "TOO_EARLY",
-      "Work cannot start before the planned start time",
-    );
-    ensure(
-      c.now.getTime() < Date.parse(p.plannedEnd),
-      "PERMIT_EXPIRED",
-      "This permit has expired. Raise a new permit.",
-    );
-    ensure(
-      allApproved(p, c.approvals),
-      "MISSING_APPROVALS",
-      "Both the area owner and safety officer must approve this revision",
-    );
+    if (failed)
+      throw new DomainError(
+        failed.error!.code,
+        failed.message,
+        failed.error!.status,
+      );
   };
   switch (action) {
     case "submit":
@@ -164,8 +233,7 @@ export function transition(
     case "activate":
       allowed(requester);
       inState("APPROVED");
-      validWindow();
-      validateAtmosphere(atmosphere, true, c.now);
+      validWindow(true);
       return "ACTIVE";
     case "suspend":
       allowed(safety);
@@ -174,8 +242,7 @@ export function transition(
     case "resume":
       allowed(safety);
       inState("SUSPENDED");
-      validWindow();
-      validateAtmosphere(atmosphere, true, c.now);
+      validWindow(true);
       return "ACTIVE";
     case "record_gas_test":
       allowed(safety);
@@ -232,8 +299,7 @@ export function transition(
         "WRONG_TYPE",
         "Entry logging is only for confined-space permits",
       );
-      validWindow();
-      validateAtmosphere(atmosphere, true, c.now);
+      validWindow(true);
       return state;
     case "exit":
       allowed(requester || safety);
