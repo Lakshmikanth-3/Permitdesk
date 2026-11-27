@@ -665,6 +665,32 @@ test("electrical submission and submitted edits reject a contradictory equipment
   assert.equal(unchanged.typeData.equipmentTag, "MCC-03");
 });
 
+test("excavation uses shared validation, approvals, lifecycle and immutable audit", async () => {
+  const now = await databaseNow();
+  const incomplete = await create("EXCAVATION", {
+    typeData: { ...sampleTypeData("EXCAVATION", now), utilitiesMarked: false },
+  });
+  const denied = await action(incomplete, "submit");
+  assert.equal(denied.status, 422);
+  assert.equal(denied.body.code, "INVALID_FIELDS");
+  assert.match(denied.body.error, /Underground services located and marked/);
+  let p = await active("EXCAVATION");
+  assert.equal(p.status, "ACTIVE");
+  assert.equal((await action(p, "suspend", "safety")).status, 200);
+  p = await fresh(p);
+  assert.equal((await action(p, "resume", "safety")).status, 200);
+  p = await fresh(p);
+  assert.equal((await action(p, "close")).status, 200);
+  p = await fresh(p);
+  assert.equal((await action(p, "verify", "safety", { areaClean: true, equipmentSafe: true })).status, 200);
+  p = await fresh(p);
+  assert.equal(p.status, "CLOSED_VERIFIED");
+  const detail = await api(`/permits/${p.id}`);
+  assert.equal(detail.body.approvals.length, 2);
+  assert.equal(detail.body.permit.typeData.utilityClearanceRef, sampleTypeData("EXCAVATION", now).utilityClearanceRef);
+  assert(detail.body.audit.some((event: any) => event.action === "STATE_CHANGED" && event.toValue === "CLOSED_VERIFIED"));
+});
+
 test("the expiry timer persists expiry without browser or API reads", async () => {
   const now = await databaseNow();
   const p = await submitted("WORKING_AT_HEIGHT", {

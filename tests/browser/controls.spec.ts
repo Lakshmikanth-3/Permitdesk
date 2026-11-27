@@ -125,7 +125,7 @@ test.afterAll(async () => {
   for (const context of Object.values(contexts)) await context.close();
 });
 
-test("all four adaptive drafts persist, register filters work, and QR opens an authenticated field view", async () => {
+test("all five adaptive drafts persist, register filters work, and QR opens an authenticated field view", async () => {
   const page = await contexts.requester.newPage();
   const cases = [
     {
@@ -148,6 +148,11 @@ test("all four adaptive drafts persist, register filters work, and QR opens an a
       label: /^Electrical \/ isolation De-energization/,
       field: "Voltage level",
       value: "415",
+    },
+    {
+      label: /^Excavation Ground disturbance/,
+      field: "Excavation depth",
+      value: "1.8",
     },
   ];
   const ids: string[] = [];
@@ -215,21 +220,21 @@ test("all four adaptive drafts persist, register filters work, and QR opens an a
     page.getByRole("heading", { name: "Permit register", exact: true }),
   ).toBeVisible();
   await page.getByLabel("Search permits").fill(run);
-  await expect(page.locator("tbody tr")).toHaveCount(4);
+  await expect(page.locator("tbody tr")).toHaveCount(cases.length);
   await page.getByLabel("Filter by status").selectOption("DRAFT");
-  await expect(page.locator("tbody tr")).toHaveCount(4);
+  await expect(page.locator("tbody tr")).toHaveCount(cases.length);
   await page.getByLabel("Filter by permit type").selectOption("HOT_WORK");
   await expect(page.locator("tbody tr")).toHaveCount(1);
   await page.getByLabel("Filter by permit type").selectOption("");
   await page
     .getByLabel("Filter by area")
     .selectOption("20000000-0000-4000-8000-000000000001");
-  await expect(page.locator("tbody tr")).toHaveCount(4);
+  await expect(page.locator("tbody tr")).toHaveCount(cases.length);
   await page.getByRole("button", { name: "Dates", exact: true }).click();
   const day = new Date(Date.now() + 330 * 60000).toISOString().slice(0, 10);
   await page.getByLabel("From", { exact: true }).fill(day);
   await page.getByLabel("To", { exact: true }).fill(day);
-  await expect(page.locator("tbody tr")).toHaveCount(4);
+  await expect(page.locator("tbody tr")).toHaveCount(cases.length);
   await page.goto(`/permits/${ids[0]}`);
   await page
     .getByRole("button", { name: "Field view / QR", exact: true })

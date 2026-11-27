@@ -23,6 +23,7 @@ export const permitTypes = [
   "CONFINED_SPACE",
   "WORKING_AT_HEIGHT",
   "ELECTRICAL_LOTO",
+  "EXCAVATION",
 ] as const;
 export type PermitType = (typeof permitTypes)[number];
 export type ApprovalRole = "AREA_OWNER" | "SAFETY_OFFICER";

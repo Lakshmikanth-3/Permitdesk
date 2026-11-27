@@ -29,6 +29,30 @@ export interface TypeDefinition {
 // One registry drives server validation, creation inputs, detail fields and seeded examples.
 // Add a permit type here and to the PermitType union; no copied form or lifecycle route.
 export const typeDefinitions: Record<PermitType, TypeDefinition> = {
+  EXCAVATION: {
+    label: "Excavation",
+    shortLabel: "Excavation",
+    description: "Ground disturbance with utility and collapse controls",
+    fields: [
+      { key: "depth", label: "Excavation depth", kind: "number", unit: "metres", min: 0.1, max: 50 },
+      { key: "diggingMethod", label: "Digging method", kind: "select", options: ["Hand digging", "Mechanical excavation", "Vacuum excavation"] },
+      { key: "utilityClearanceRef", label: "Utility clearance reference", kind: "text", hint: "Approved survey or drawing reference" },
+      { key: "undergroundServices", label: "Underground services and isolation", kind: "textarea", hint: "Known lines, marked locations and agreed protection or isolation" },
+      { key: "groundProtection", label: "Ground and collapse protection plan", kind: "textarea", hint: "Record the competent person's chosen protection and its design reference" },
+      { key: "safeAccess", label: "Safe access and escape", kind: "textarea" },
+      { key: "waterControls", label: "Water and weather controls", kind: "textarea" },
+      { key: "competentPerson", label: "Competent person inspecting the excavation", kind: "text" },
+      { key: "inspectionTime", label: "Site inspection time", kind: "datetime-local" },
+      { key: "utilitiesMarked", label: "Underground services located and marked", kind: "checkbox" },
+      { key: "edgesBarricaded", label: "Excavation edges barricaded", kind: "checkbox" },
+    ],
+    precautions: [
+      { key: "utility-clearance", label: "Utility clearance checked before ground disturbance" },
+      { key: "ground-support", label: "Competent person confirms ground protection and adjacent structure stability" },
+      { key: "spoil-and-plant", label: "Spoil heaps and mobile plant kept outside the assessed edge exclusion zone" },
+      { key: "weather-review", label: "Stop and reinspect after rain, water ingress or a change in ground conditions" },
+    ],
+  },
   HOT_WORK: {
     gasTestRequired: true,
     label: "Hot work",
@@ -255,6 +279,9 @@ export const hazardOptions = [
   "Moving machinery",
   "Pressurised lines",
   "Heat / burns",
+  "Ground collapse",
+  "Underground services",
+  "Water ingress",
 ];
 export const ppeOptions = [
   "Safety helmet",

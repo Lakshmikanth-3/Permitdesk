@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { AlertCircle, Flame, HardHat, KeyRound, Wind, X } from "lucide-react";
+import { AlertCircle, Flame, HardHat, KeyRound, Shovel, Wind, X } from "lucide-react";
 import { PermitType, Status } from "@/domain/model";
 import { typeDefinitions } from "@/domain/permit-types";
 export const roleLabel: Record<string, string> = {
@@ -43,6 +43,7 @@ export function TypeIcon({
     CONFINED_SPACE: Wind,
     WORKING_AT_HEIGHT: HardHat,
     ELECTRICAL_LOTO: KeyRound,
+    EXCAVATION: Shovel,
   }[type];
   return <Icon size={size} strokeWidth={1.8} />;
 }
