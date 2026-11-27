@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "engines": {
-    "node": ">=22.12.0"
+    "node": "22.x"
   },
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1",
@@ -14,6 +14,7 @@
     "test:integration": "tsx --test --test-concurrency=1 tests/integration.test.ts",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
+    "db:prepare-hosted": "tsx scripts/prepare-hosted.ts",
     "worker": "tsx scripts/expiry-worker.ts",
     "demo": "tsx scripts/local-demo.ts",
     "test:browser": "playwright test"
