@@ -1,7 +1,8 @@
-import { readFile } from "node:fs/promises";
 import { migrate } from "./migrate";
 import { seed } from "./seed";
 import { pool } from "../src/server/db";
+import { installHostedCron } from "./hosted-cron";
+import { verifyHostedExpiry } from "./verify-hosted-expiry";
 
 async function main() {
   if (process.env.VERCEL !== "1")
@@ -21,11 +22,13 @@ async function main() {
   // Explicit build-only opt-ins. Ordinary deployments never revive demo data.
   if (process.env.ALLOW_DEMO_SEED === "true") await seed();
   if (process.env.INSTALL_EXPIRY_CRON === "true") {
-    await pool().query(await readFile("db/ops/enable_expiry_cron.sql", "utf8"));
+    await installHostedCron(connection);
     console.log(
       "Installed the database expiry schedule; verify a real run after deployment.",
     );
   }
+  if (process.env.VERIFY_HOSTED_EXPIRY === "true")
+    await verifyHostedExpiry(connection);
 }
 main()
   .catch((error) => {
