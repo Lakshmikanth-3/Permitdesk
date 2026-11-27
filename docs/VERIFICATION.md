@@ -2,6 +2,14 @@
 
 Last updated: 28 November 2026 (IST). This records observed results, not intended future work.
 
+## Connection recovery follow-up
+
+- Commit `69650eb4f94deb63d2bbc43acf507e44aa9308e2` passed [CI run 46075105544](https://github.com/Lakshmikanth-3/ShiftPermit/actions/runs/46075105544): 24 unit tests (20 domain, four client-request tests), 19 PostgreSQL/API integration tests, type checking and production compilation.
+- The Vercel production deployment was Ready at `shiftpermit-7qbs0zq0l-lakshmikanth27csb-1279s-projects.vercel.app` and served through the public alias.
+- A fresh full Chrome run against `https://shiftpermit.vercel.app` passed all six scenarios in 3.2 minutes. This includes the new intercepted session-failure/retry scenario, the full permit lifecycle, five adaptive forms, gas/extension/conflict flows, administration and elapsed work logging. No focused rerun was needed for this run.
+- Read requests now have an eight-second deadline per attempt and one network-failure retry. Mutations have a 30-second request deadline and are never automatically retried. Failed session confirmation shows an explicit recovery screen rather than leaving work controls available.
+- The expiry schedule is staggered to minutes 3, 8, 13 and so on. This is a scheduling adjustment, not evidence of an automatic execution.
+
 ## Verified public deployment
 
 - Live application: https://shiftpermit.vercel.app on Vercel, backed by the dedicated `shiftpermit-db` Neon Free PostgreSQL resource. Runtime functions are configured in Singapore. Three migrations and demo data were applied in the cloud; first-time seeding is an explicit build-only opt-in.

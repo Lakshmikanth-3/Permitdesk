@@ -1,6 +1,6 @@
 # PermitDesk Loom guide
 
-Record with your camera on. Aim for seven minutes. Use your own words and demonstrate a workflow you can explain; do not claim pending deployment checks have passed.
+Use the [simple speaking script](LOOM_SCRIPT.md) for practice. Record with your camera on. Aim for seven minutes. Use your own words and demonstrate a workflow you can explain; do not claim pending deployment checks have passed.
 
 ## Before recording
 
@@ -59,9 +59,9 @@ An exit accounts for a person leaving danger. Blocking that record would not mak
 
 **What would you improve next?**
 
-Choose one real limitation you understand. For example: replace the two-slot routing with a small policy service for substitutes and delegated areas, retaining revision-bound decisions and self-approval checks. Or add server-backed pagination and explicit monitoring/retest records without introducing the excluded realtime scope.
+Choose one real limitation you understand. For example: replace the two-slot routing with a small policy service for substitutes and delegated areas, retaining revision-bound decisions and self-approval checks. Or wire the register controls to paginated server queries across the full permit history. Gas retests already exist; do not present them as missing.
 
-A concrete rewrite you can discuss is the client request wrapper: bounded read timeouts, deliberate retries and a clearer connection-failure state would improve startup on an unreliable network. The initial remote Chrome run exposed stalled page requests; the affected flows passed on rerun. Never silently retry work/approval mutations: their outcome may already have committed, so refresh the revision first.
+A concrete rewrite is the register: it currently filters a bounded list in the browser, while the server caps results at 300. Connect the controls to server pagination and filtering so historical searches cover the entire database. The request wrapper now has bounded requests and explicit session recovery; mutations are deliberately never retried automatically.
 
 ## Final check
 

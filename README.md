@@ -187,7 +187,7 @@ Set `BROWSER_BASE_URL` to use another deployment. Browser checks use separate ro
 - This is a shared demo with public role credentials. It models authorization rules but is not a certified safety system. Site policy requires plant-specific review before real operational use.
 - Other users' screens refresh every 30 seconds and on focus; server mutations enforce a suspension immediately. Websockets and notifications are intentionally excluded by the assignment.
 - The register returns up to 300 permits. A larger plant needs server-backed pagination and filtering across its full history.
-- The first remote Chrome run encountered stalled page requests; the two affected flows passed on focused rerun. More explicit request timeouts, retry controls and connection-status handling would improve the client.
+- The initial production browser run exposed interrupted startup requests. The client now bounds requests, retries failed reads once, and shows explicit session recovery. Mutations are never automatically retried because their outcome may already have committed.
 - Atmospheric readings are recorded manually; continuous gas-monitor integration and periodic monitoring records would be next safety work.
 - Gas retests are separate immutable observations during suspension, recorded by an independent safety officer/admin. Unsafe results are retained and prevent resumption. Original approved job data and approvals remain intact; resuming still requires a separate safety decision within the validity window.
 - Database triggers protect against application-level mutation, not a hostile database owner who can alter the schema. External immutable archival/signing is not implemented.
@@ -201,4 +201,4 @@ AI assisted with domain research, the shared type registry, lifecycle/API implem
 
 ## Submission preparation
 
-Use the [Loom walkthrough guide](docs/LOOM_GUIDE.md) to record a 6-8 minute, camera-on video. The [submission draft](docs/SUBMISSION.md) is prepared for the actual repository, deployment and video URLs after they are verified. No email has been sent.
+Use the [simple speaking script](docs/LOOM_SCRIPT.md) and [Loom walkthrough guide](docs/LOOM_GUIDE.md) to record a 6-8 minute, camera-on video. The [submission draft](docs/SUBMISSION.md) is prepared for the actual repository, deployment and video URLs after they are verified. No email has been sent.

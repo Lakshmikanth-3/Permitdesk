@@ -1,6 +1,6 @@
 # Submission draft
 
-Status: not sent. Replace the three pending items with verified links before sending.
+Status: not sent. Add the verified camera-on Loom link and confirm the deadline before sending.
 
 To: tanzeel@opmaint.com
 
@@ -14,7 +14,7 @@ I'm submitting PermitDesk, my Permit to Work module for the Web Development Inte
 - Live deployed module: https://shiftpermit.vercel.app
 - Camera-on Loom (6-8 minutes): **pending recording by Lakshmikanth**
 
-The module covers the four permit types, independent area/safety approvals, server-enforced lifecycle rules, expiry, closure verification and an immutable audit timeline. I also added extension requests, area/time conflict warnings, a mobile field view, QR access and optional approval signatures.
+The module covers the four permit types, independent area/safety approvals, server-enforced lifecycle rules, expiry, closure verification and an immutable audit timeline. I also added extension requests, area/time conflict warnings, a mobile field view, QR access and optional approval signatures, immutable gas retests, a start-readiness panel and a fifth Excavation type through the shared registry.
 
 The README includes setup, four demo logins, design decisions, tests, limitations and AI usage. All demo roles use `PermitDesk!2026`:
 
