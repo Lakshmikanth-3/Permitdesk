@@ -27,9 +27,11 @@ Record with your camera on. Aim for seven minutes. Use your own words and demons
 
 ## Questions you should be ready to answer
 
+For the feature demonstration, briefly select Excavation: explain that it was added through the registry and one constraint migration, with no new form or lifecycle route. Show its utility clearance and ground protection fields. On a suspended hot-work permit, show **Before work starts** changing from an unsafe gas-test blocker to passing checks after a safe retest. Explain that safety must still resume the permit. Keep this inside the existing seven-minute outline by choosing it instead of another extra.
+
 **Why JSONB for the type-specific fields?**
 
-The core permit and operational history are relational. The four variants have different measurements and checks, so a validated JSONB payload avoids copying common columns into four tables. The registry controls expected keys, types, units and required fields. A new discriminator still needs a deliberate database constraint migration and safety validation.
+The core permit and operational history are relational. The four required variants plus Excavation have different measurements and checks, so a validated JSONB payload avoids copying common columns into separate tables. The registry controls expected keys, types, units and required fields. Excavation demonstrates adding a discriminator and deliberate constraint migration without a new form or lifecycle route.
 
 **Why both a revision and a content revision?**
 

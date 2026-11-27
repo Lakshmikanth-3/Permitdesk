@@ -32,7 +32,7 @@ Shared password: **`PermitDesk!2026`**
 | Safety officer | `safety@permitdesk.test`    | Kavitha Rao  |
 | Administrator  | `admin@permitdesk.test`     | Lakshmikanth |
 
-The seed creates two plants, four areas, six equipment items and ten permits covering all lifecycle states. Meera owns the two Chennai areas and cannot approve work in Hosur. The login screen can fill each demo account without granting access until password authentication succeeds.
+The seed creates two plants, four areas, six equipment items and eleven permits covering all lifecycle states, including an excavation awaiting review. Meera owns the two Chennai areas and cannot approve work in Hosur. The login screen can fill each demo account without granting access until password authentication succeeds.
 
 ### Existing PostgreSQL / Docker
 
@@ -87,11 +87,13 @@ flowchart LR
   Worker[Unattended expiry worker or database cron] --> TX
 ```
 
-`src/domain/permit-types.ts` describes the four permit variants once. `src/domain/lifecycle.ts` is the common state machine and permission policy. `src/server/permits.ts` loads current state and database time under a row lock before applying that policy. The UI receives available actions computed by the same policy, but the server checks each mutation again.
+`src/domain/permit-types.ts` describes the four required permit variants plus Excavation once. `src/domain/lifecycle.ts` is the common state machine and permission policy. `src/server/permits.ts` loads current state and database time under a row lock before applying that policy. The UI receives available actions computed by the same policy, but the server checks each mutation again.
 
 The shared entity is relational: requester and equipment are foreign keys; equipment belongs to an area and plant. Type-specific measurements live in validated, versioned JSONB. Decisions, extensions, work, entry records and audit events are separate records with constraints. This avoids copying the shared permit fields into four near-identical tables or forms.
 
-To add a fifth type, add its discriminator to the central type list, add a registry definition, and add a forward SQL migration expanding the database type constraint. Its form and detail fields then render through the shared components. Type-specific safety rules need their own deliberate validation and tests; there is no unsafe user-configurable form builder.
+Excavation demonstrates extension of the model: a central discriminator, registry definition, icon, sample data and forward SQL constraint migration add the fifth type. There is no new form, API route, lifecycle branch or permit table. Its fields cover depth, digging method, utility clearance, underground services, ground protection, access, water/weather controls and competent-person inspection. Required utility marking and barricading are validated server-side. Protection plans are documented and reviewed by people; the demo does not calculate a safe shoring design or certify compliance.
+
+The **Before work starts** panel explains time, independent-approval and atmospheric blockers. It calls the same `workReadiness` policy used by activation/resumption; it does not duplicate those rules in UI code. It updates using the server-adjusted clock and newest recorded gas test. Passing checks does not activate or resume a permit, and the panel is hidden once work is active or the permit is terminal.
 
 ### Lifecycle
 
@@ -165,7 +167,7 @@ Browser verification uses an existing Google Chrome installation and a running a
 npx playwright test
 ```
 
-Set `BROWSER_BASE_URL` to use another deployment. Browser checks use separate role sessions and create persistent QA records in the configured demo database. They cover the full height-permit lifecycle, four adaptive drafts, register filters, authenticated QR view, administration, gas retests, conflict warnings, extensions, rejection and elapsed work logging. Results and remaining production checks are recorded in [verification](docs/VERIFICATION.md).
+Set `BROWSER_BASE_URL` to use another deployment. Browser checks use separate role sessions and create persistent QA records in the configured demo database. They cover the full height-permit lifecycle, five adaptive drafts, register filters, authenticated QR view, administration, gas retests, readiness blockers, conflict warnings, extensions, rejection and elapsed work logging. Results and remaining production checks are recorded in [verification](docs/VERIFICATION.md).
 
 ## Known limits and next work
 

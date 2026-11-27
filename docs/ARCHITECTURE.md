@@ -1,6 +1,6 @@
-﻿# Architecture decisions before implementation
+# Architecture decisions
 
-Status: proposed design; acceptance requires implementation and verification.
+Status: implemented and tested locally. Public deployment and production scheduler verification remain pending; see VERIFICATION.md for observed evidence.
 
 ## Product boundary
 
@@ -10,7 +10,9 @@ Frontend and API: Next.js App Router, React and TypeScript. Database: PostgreSQL
 
 ## Shared entity, type registry
 
-A permit stores common fields once. Relational keys connect requester, equipment, area and plant. Type-specific data is a versioned JSONB payload validated by a server-side registry. The registry provides field labels, units, options, validation and precaution definitions to the adaptive form and detail renderer. Adding Excavation should require one registry entry, tests and seed data, without copying routes, forms or lifecycle code.
+A permit stores common fields once. Relational keys connect requester, equipment, area and plant. Type-specific data is a versioned JSONB payload validated by a server-side registry. The registry provides field labels, units, options, validation and precaution definitions to the adaptive form and detail renderer. Excavation is the implemented fifth-type proof: registry, discriminator, icon, additive constraint migration and test/seed data, with no copied form, route, state transition or permit table.
+
+`workReadiness` evaluates window, independent approval and atmosphere conditions once for both the explanatory pre-start panel and the backend's activation/resumption checks. Every blocker has the same error code/message used to reject a direct API action. Readiness never changes state or grants role permission. The display is limited to draft, pending, approved and suspended permits; gas freshness is a start/resume/entry policy, not a new restriction silently added to active work logs.
 
 Relational records: users, user-area assignments, sessions, plants, areas, equipment, permits, required approval slots and decisions, audit events, work logs, confined-space movements, extension requests and migration versions. Never put approvals, audit or work history into a mutable JSON field. Keep an index on status/end time and equipment/area time windows.
 

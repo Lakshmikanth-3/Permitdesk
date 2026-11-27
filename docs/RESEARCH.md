@@ -43,6 +43,8 @@ The [Stanford-hosted hot-work form](https://ehs-library.stanford.edu/wp-content/
 
 ## Resulting safety decisions
 
+The added Excavation type was informed by [OSHA's trenching/excavation planning guidance](https://www.osha.gov/etools/construction/trenching/) and [1926.651](https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.651). Applied concepts: locate underground services before digging, document protection and access, name the competent inspector, and stop/reinspect after changed ground or water conditions. These sources inform the demonstration fields, not an assertion of Indian regulatory compliance. Protective-system adequacy remains a competent person's documented assessment, not an automated depth-only decision.
+
 - Authorization requires two independent roles and a particular content revision. Any submitted scope edit returns the permit to review.
 - The clock continues during suspension. Expiry never makes a permit reusable.
 - Completion and area handback are separate states.
