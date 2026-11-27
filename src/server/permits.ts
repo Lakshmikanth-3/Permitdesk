@@ -7,9 +7,11 @@ import {
   DomainError,
   ensure,
   Extension,
+  GasTest,
   Permit,
   PermitContent,
   timedStatuses,
+  permitTypes,
 } from "../domain/model";
 import {
   Action,
@@ -20,7 +22,11 @@ import {
   effectiveStatus,
   transition,
 } from "../domain/lifecycle";
-import { validateContent } from "../domain/permit-types";
+import {
+  gasFieldsFor,
+  validateContent,
+  validateGasRetest,
+} from "../domain/permit-types";
 import { loadActor } from "./auth";
 import {
   databaseNow,
@@ -102,6 +108,11 @@ async function currentContext(p: Permit, client: PoolClient) {
     [p.id],
     client,
   );
+  const latestTest = await one<GasTest>(
+    "SELECT * FROM gas_tests WHERE permit_id=$1 ORDER BY created_at DESC,id DESC LIMIT 1",
+    [p.id],
+    client,
+  );
   return {
     now: await databaseNow(client),
     approvals,
@@ -109,6 +120,7 @@ async function currentContext(p: Permit, client: PoolClient) {
     hasPendingExtension: !!extension,
     extensionHours: extension?.hours,
     extension,
+    latestGasTest: latestTest?.data,
   };
 }
 export async function conflicts(
@@ -136,8 +148,8 @@ export async function createPermit(actor: Actor, raw: unknown) {
     "Only a requester or administrator can create permits",
     403,
   );
-  const content = validateContent(raw);
   return transaction(async (client) => {
+    const content = validateContent(raw, false, await databaseNow(client));
     const freshActor = await loadActor(actor.id, client);
     ensure(
       freshActor?.active && ["REQUESTER", "ADMIN"].includes(freshActor.role),
@@ -166,6 +178,7 @@ const actionSchema = z
       "activate",
       "suspend",
       "resume",
+      "record_gas_test",
       "close",
       "verify",
       "cancel",
@@ -190,6 +203,7 @@ const actionSchema = z
     hours: z.number().int().min(1).max(2).optional(),
     areaClean: z.boolean().optional(),
     equipmentSafe: z.boolean().optional(),
+    gasTest: z.unknown().optional(),
   })
   .strict();
 // This function commits clock-driven expiry before returning a denied action.
@@ -327,6 +341,7 @@ export async function actOnPermit(id: string, actor: Actor, raw: unknown) {
         "reject",
         "suspend",
         "resume",
+        "record_gas_test",
         "close",
         "verify",
         "cancel",
@@ -343,6 +358,50 @@ export async function actOnPermit(id: string, actor: Actor, raw: unknown) {
           422,
         );
       await setActor(client, freshActor.id, body.comment);
+      if (body.action === "record_gas_test") {
+        const gasTest = validateGasRetest(p.type, body.gasTest, c.now);
+        const suspension = await one<{ createdAt: string }>(
+          "SELECT created_at FROM audit_events WHERE permit_id=$1 AND action='STATE_CHANGED' AND to_value='\"SUSPENDED\"'::jsonb ORDER BY id DESC LIMIT 1",
+          [id],
+          client,
+        );
+        const time = Date.parse(String(gasTest.testTime));
+        ensure(
+          suspension && time >= Date.parse(suspension.createdAt),
+          "OLD_GAS_TEST",
+          "The retest must be performed after the latest suspension",
+          422,
+        );
+        ensure(
+          !c.latestGasTest ||
+            time >= Date.parse(String(c.latestGasTest.testTime)),
+          "OLD_GAS_TEST",
+          "The retest cannot precede the last recorded test",
+          422,
+        );
+        await client.query(
+          "INSERT INTO gas_tests(permit_id,actor_id,test_time,data,comment) VALUES($1,$2,$3,$4,$5)",
+          [
+            id,
+            freshActor.id,
+            gasTest.testTime,
+            JSON.stringify(gasTest),
+            body.comment,
+          ],
+        );
+        const before =
+          c.latestGasTest ??
+          Object.fromEntries(
+            gasFieldsFor(p.type).map((field) => [
+              field.key,
+              p.typeData[field.key],
+            ]),
+          );
+        await client.query(
+          "SELECT audit_event($1,'GAS_TEST_RECORDED',$2::jsonb,$3::jsonb,$4)",
+          [id, JSON.stringify(before), JSON.stringify(gasTest), body.comment],
+        );
+      }
       if (body.action === "submit") {
         validateContent(
           Object.fromEntries(contentKeys.map((k) => [k, p[k]])),
@@ -567,6 +626,11 @@ export async function getPermit(id: string, actor: Actor) {
       client,
     );
     const warnings = await conflicts(p, client);
+    const gasTests = await rows<GasTest>(
+      "SELECT g.*,u.name AS actor_name FROM gas_tests g JOIN users u ON u.id=g.actor_id WHERE permit_id=$1 ORDER BY g.created_at DESC,g.id DESC",
+      [id],
+      client,
+    );
     return {
       permit: p,
       approvals: c.approvals,
@@ -574,6 +638,7 @@ export async function getPermit(id: string, actor: Actor) {
       workLogs,
       entries,
       extensions,
+      gasTests,
       warnings,
       actions: availableActions(p, actor, c),
       serverTime: c.now.toISOString(),
@@ -598,14 +663,7 @@ export async function listPermits(actor: Actor, params: URLSearchParams) {
           "CANCELLED",
         ])
         .optional(),
-      type: z
-        .enum([
-          "HOT_WORK",
-          "CONFINED_SPACE",
-          "WORKING_AT_HEIGHT",
-          "ELECTRICAL_LOTO",
-        ])
-        .optional(),
+      type: z.enum(permitTypes).optional(),
       area: z.uuid().optional(),
       from: z.iso.datetime({ offset: true }).optional(),
       to: z.iso.datetime({ offset: true }).optional(),

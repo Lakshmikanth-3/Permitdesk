@@ -17,6 +17,7 @@ import {
   precautionsFor,
   typeDefinitions,
   validateContent,
+  validateGasRetest,
 } from "../src/domain/permit-types";
 
 const now = new Date("2026-11-26T08:00:00Z");
@@ -369,4 +370,105 @@ test("each type shares registry validation and its distinct required fields", ()
     delete missing.typeData[typeDefinitions[type].fields[0].key];
     assert.throws(() => validateContent(missing, true, now), DomainError);
   }
+});
+
+test("a stale suspended gas permit can resume only with acceptable fresh observations", () => {
+  const p: Permit = {
+    ...permit,
+    type: "HOT_WORK",
+    status: "SUSPENDED",
+    typeData: {
+      oxygen: 20.9,
+      lel: 0,
+      testTime: "2026-11-26T06:00:00Z",
+      testedBy: "Tester",
+    },
+  };
+  fails(() => transition(p, safety, "resume", context), "UNSAFE_ATMOSPHERE");
+  assert.equal(transition(p, safety, "record_gas_test", context), "SUSPENDED");
+  const latestGasTest = {
+    oxygen: 18,
+    lel: 0,
+    testTime: now.toISOString(),
+    testedBy: "Tester",
+  };
+  fails(
+    () => transition(p, safety, "resume", { ...context, latestGasTest }),
+    "UNSAFE_ATMOSPHERE",
+  );
+  assert.equal(
+    transition(p, safety, "resume", {
+      ...context,
+      latestGasTest: { ...latestGasTest, oxygen: 20.9 },
+    }),
+    "ACTIVE",
+  );
+  assert.equal(p.typeData.testTime, "2026-11-26T06:00:00Z");
+});
+test("retests preserve unsafe observations while rejecting missing and impossible values", () => {
+  const reading = {
+    oxygen: 18,
+    lel: 5,
+    testTime: now.toISOString(),
+    testedBy: "Tester",
+  };
+  assert.equal(validateGasRetest("HOT_WORK", reading, now).oxygen, 18);
+  assert.throws(
+    () => validateGasRetest("CONFINED_SPACE", reading, now),
+    DomainError,
+  );
+  assert.throws(
+    () => validateGasRetest("HOT_WORK", { ...reading, oxygen: 101 }, now),
+    DomainError,
+  );
+  fails(
+    () =>
+      validateGasRetest(
+        "HOT_WORK",
+        { ...reading, testTime: "2026-11-26T08:01:00Z" },
+        now,
+      ),
+    "FUTURE_GAS_TEST",
+  );
+});
+test("only independent safety can record a suspended gas-permit retest", () => {
+  const p = {
+    ...permit,
+    type: "HOT_WORK" as const,
+    status: "SUSPENDED" as const,
+  };
+  fails(
+    () => transition(p, requester, "record_gas_test", context),
+    "FORBIDDEN",
+  );
+  fails(
+    () =>
+      transition(
+        { ...p, requesterId: admin.id },
+        admin,
+        "record_gas_test",
+        context,
+      ),
+    "SELF_RETEST",
+  );
+  fails(
+    () =>
+      transition(
+        { ...p, status: "ACTIVE" },
+        safety,
+        "record_gas_test",
+        context,
+      ),
+    "ILLEGAL_TRANSITION",
+  );
+  fails(
+    () =>
+      transition(
+        { ...p, type: "WORKING_AT_HEIGHT" },
+        safety,
+        "record_gas_test",
+        context,
+      ),
+    "WRONG_TYPE",
+  );
 });

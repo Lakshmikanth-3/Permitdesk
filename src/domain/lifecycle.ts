@@ -9,7 +9,7 @@ import {
   terminalStatuses,
   timedStatuses,
 } from "./model";
-import { validateAtmosphere } from "./permit-types";
+import { typeDefinitions, validateAtmosphere } from "./permit-types";
 
 export const actions = [
   "submit",
@@ -19,6 +19,7 @@ export const actions = [
   "activate",
   "suspend",
   "resume",
+  "record_gas_test",
   "close",
   "verify",
   "cancel",
@@ -37,6 +38,7 @@ export interface Context {
   openEntrants?: number;
   hasPendingExtension?: boolean;
   extensionHours?: number;
+  latestGasTest?: Record<string, string | number>;
 }
 export function effectiveStatus(p: Permit, now: Date): Status {
   return timedStatuses.includes(p.status) &&
@@ -89,6 +91,9 @@ export function transition(
   const admin = actor.role === "ADMIN";
   const requester = admin || (own && actor.role === "REQUESTER");
   const safety = admin || actor.role === "SAFETY_OFFICER";
+  const atmosphere = c.latestGasTest
+    ? { ...p, typeData: { ...p.typeData, ...c.latestGasTest } }
+    : p;
   const allowed = (condition: boolean) =>
     ensure(
       condition,
@@ -160,7 +165,7 @@ export function transition(
       allowed(requester);
       inState("APPROVED");
       validWindow();
-      validateAtmosphere(p, true, c.now);
+      validateAtmosphere(atmosphere, true, c.now);
       return "ACTIVE";
     case "suspend":
       allowed(safety);
@@ -170,8 +175,24 @@ export function transition(
       allowed(safety);
       inState("SUSPENDED");
       validWindow();
-      validateAtmosphere(p, true, c.now);
+      validateAtmosphere(atmosphere, true, c.now);
       return "ACTIVE";
+    case "record_gas_test":
+      allowed(safety);
+      ensure(
+        !own,
+        "SELF_RETEST",
+        "An independent safety reviewer must record this retest",
+        403,
+      );
+      inState("SUSPENDED");
+      ensure(
+        typeDefinitions[p.type].gasTestRequired,
+        "WRONG_TYPE",
+        "This permit does not require atmospheric testing",
+        422,
+      );
+      return state;
     case "close":
       allowed(requester);
       inState("ACTIVE");
@@ -212,7 +233,7 @@ export function transition(
         "Entry logging is only for confined-space permits",
       );
       validWindow();
-      validateAtmosphere(p, true, c.now);
+      validateAtmosphere(atmosphere, true, c.now);
       return state;
     case "exit":
       allowed(requester || safety);

@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { DomainError, PermitContent, PermitType } from "./model";
+import {
+  DomainError,
+  PermitContent,
+  PermitType,
+  permitTypes,
+  ensure,
+} from "./model";
 
 export interface Field {
   key: string;
@@ -18,11 +24,13 @@ export interface TypeDefinition {
   description: string;
   fields: Field[];
   precautions: { key: string; label: string }[];
+  gasTestRequired?: boolean;
 }
 // One registry drives server validation, creation inputs, detail fields and seeded examples.
 // Add a permit type here and to the PermitType union; no copied form or lifecycle route.
 export const typeDefinitions: Record<PermitType, TypeDefinition> = {
   HOT_WORK: {
+    gasTestRequired: true,
     label: "Hot work",
     shortLabel: "Hot work",
     description: "Welding, grinding, cutting or soldering",
@@ -77,6 +85,7 @@ export const typeDefinitions: Record<PermitType, TypeDefinition> = {
     ],
   },
   CONFINED_SPACE: {
+    gasTestRequired: true,
     label: "Confined space entry",
     shortLabel: "Confined space",
     description: "Entry into tanks, vessels, pits and enclosed spaces",
@@ -264,12 +273,7 @@ export function precautionsFor(type: PermitType) {
 
 const draftSchema = z
   .object({
-    type: z.enum([
-      "HOT_WORK",
-      "CONFINED_SPACE",
-      "WORKING_AT_HEIGHT",
-      "ELECTRICAL_LOTO",
-    ]),
+    type: z.enum(permitTypes),
     equipmentId: z.uuid().nullable(),
     title: z.string().trim().max(160),
     team: z.string().trim().max(200),
@@ -400,7 +404,7 @@ export function validateAtmosphere(
   now: Date,
   errors: string[] = [],
 ) {
-  if (!["HOT_WORK", "CONFINED_SPACE"].includes(data.type)) return;
+  if (!typeDefinitions[data.type].gasTestRequired) return;
   const v = data.typeData;
   if (Number(v.oxygen) < 19.5 || Number(v.oxygen) > 23.5)
     errors.push("Oxygen must be 19.5-23.5% under the demo site policy");
@@ -443,4 +447,64 @@ export function emptyContent(type: PermitType = "HOT_WORK"): PermitContent {
     referenceUrl: "",
     typeData: {},
   };
+}
+
+const gasFieldKeys = new Set([
+  "oxygen",
+  "lel",
+  "h2s",
+  "co",
+  "testTime",
+  "testedBy",
+]);
+export function gasFieldsFor(type: PermitType): Field[] {
+  return typeDefinitions[type].gasTestRequired
+    ? typeDefinitions[type].fields.filter((field) =>
+        gasFieldKeys.has(field.key),
+      )
+    : [];
+}
+export function validateGasRetest(
+  type: PermitType,
+  raw: unknown,
+  now: Date,
+): Record<string, string | number> {
+  const fields = gasFieldsFor(type);
+  ensure(
+    fields.length,
+    "WRONG_TYPE",
+    "This permit does not require atmospheric testing",
+    422,
+  );
+  const shape: Record<string, z.ZodType> = {};
+  for (const field of fields) {
+    shape[field.key] =
+      field.kind === "number"
+        ? z
+            .number()
+            .finite()
+            .min(field.min ?? 0)
+            .max(field.max ?? 10000)
+        : field.kind === "datetime-local"
+          ? z.iso.datetime({ offset: true })
+          : z.string().trim().min(1).max(200);
+  }
+  const result = z.object(shape).strict().safeParse(raw);
+  if (!result.success)
+    throw new DomainError(
+      "INVALID_GAS_TEST",
+      result.error.issues
+        .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
+        .join("; "),
+      422,
+    );
+  const data = result.data as Record<string, string | number>;
+  ensure(
+    Date.parse(String(data.testTime)) <= now.getTime(),
+    "FUTURE_GAS_TEST",
+    "The test time cannot be in the future",
+    422,
+  );
+  // An unsafe observation must still be recordable. Resume applies the safe limits.
+  return data;
 }

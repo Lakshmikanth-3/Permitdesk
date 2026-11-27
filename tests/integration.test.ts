@@ -8,7 +8,8 @@ import { migrate } from "../scripts/migrate";
 import { demoIds, demoPassword, sampleTypeData, seed } from "../scripts/seed";
 import { emptyContent, precautionsFor } from "../src/domain/permit-types";
 import { Permit, PermitType } from "../src/domain/model";
-import { one, pool, rows } from "../src/server/db";
+import { databaseNow, one, pool, rows } from "../src/server/db";
+import { startExpiryWorker } from "../scripts/expiry-worker";
 
 config({ path: ".env.local", quiet: true });
 const url = process.env.TEST_DATABASE_URL;
@@ -61,7 +62,7 @@ async function create(
   extra: Record<string, unknown> = {},
   role = "requester",
 ): Promise<Permit> {
-  const now = new Date();
+  const now = await databaseNow();
   const content = {
     ...emptyContent(type),
     equipmentId: "40000000-0000-4000-8000-000000000001",
@@ -519,4 +520,138 @@ test("overlapping hot work and confined-space jobs warn across equipment in the 
   assert(
     pending.body.permits.every((p: Permit) => p.status === "PENDING_APPROVAL"),
   );
+});
+
+test("gas retests are immutable observations and unsafe results keep work suspended", async () => {
+  let p = await active("HOT_WORK");
+  const original = { ...p.typeData };
+  assert.equal((await action(p, "suspend", "safety")).status, 200);
+  p = await fresh(p);
+  const reading = {
+    oxygen: 18,
+    lel: 0,
+    testTime: (await databaseNow()).toISOString(),
+    testedBy: "Authorized gas tester",
+  };
+  assert.equal(
+    (await action(p, "record_gas_test", "requester", { gasTest: reading }))
+      .status,
+    403,
+  );
+  const old = await action(p, "record_gas_test", "safety", {
+    gasTest: {
+      ...reading,
+      testTime: new Date(Date.now() - 300000).toISOString(),
+    },
+  });
+  assert.equal(old.status, 422);
+  assert.equal(old.body.code, "OLD_GAS_TEST");
+  const recorded = await action(p, "record_gas_test", "safety", {
+    gasTest: reading,
+  });
+  assert.equal(recorded.status, 200, JSON.stringify(recorded.body));
+  p = await fresh(p);
+  assert.equal(p.status, "SUSPENDED");
+  const denied = await action(p, "resume", "safety");
+  assert.equal(denied.status, 422);
+  assert.equal(denied.body.code, "UNSAFE_ATMOSPHERE");
+  assert.equal(
+    (
+      await action(p, "record_gas_test", "safety", {
+        gasTest: {
+          ...reading,
+          oxygen: 20.9,
+          testTime: (await databaseNow()).toISOString(),
+        },
+      })
+    ).status,
+    200,
+  );
+  p = await fresh(p);
+  assert.equal((await action(p, "resume", "safety")).status, 200);
+  p = await fresh(p);
+  assert.equal(p.status, "ACTIVE");
+  assert.deepEqual(p.typeData, original);
+  assert.equal(p.contentRevision, 1);
+  const detail = await api(`/permits/${p.id}`);
+  assert.equal(detail.body.gasTests.length, 2);
+  assert.equal(detail.body.approvals.length, 2);
+  assert.equal(
+    detail.body.audit.filter(
+      (event: any) => event.action === "GAS_TEST_RECORDED",
+    ).length,
+    2,
+  );
+  await assert.rejects(
+    () =>
+      pool().query(
+        "UPDATE gas_tests SET comment='tampered' WHERE permit_id=$1",
+        [p.id],
+      ),
+    /immutable/,
+  );
+  await assert.rejects(
+    () => pool().query("DELETE FROM gas_tests WHERE permit_id=$1", [p.id]),
+    /immutable/,
+  );
+});
+test("confined-space retests require both toxic-gas readings and reject expired permits", async () => {
+  let p = await active("CONFINED_SPACE");
+  assert.equal((await action(p, "suspend", "safety")).status, 200);
+  p = await fresh(p);
+  const reading = {
+    oxygen: 20.9,
+    lel: 0,
+    testTime: (await databaseNow()).toISOString(),
+    testedBy: "Authorized gas tester",
+  };
+  assert.equal(
+    (await action(p, "record_gas_test", "safety", { gasTest: reading })).status,
+    422,
+  );
+  assert.equal(
+    (
+      await action(p, "record_gas_test", "safety", {
+        gasTest: { ...reading, h2s: 0, co: 0 },
+      })
+    ).status,
+    200,
+  );
+  p = await fresh(p);
+  await pool().query(
+    "UPDATE permits SET planned_end=clock_timestamp()-interval '1 second' WHERE id=$1",
+    [p.id],
+  );
+  const expired = await action(p, "record_gas_test", "safety", {
+    gasTest: { ...reading, h2s: 0, co: 0 },
+  });
+  assert.equal(expired.status, 409);
+  assert.equal(expired.body.code, "PERMIT_EXPIRED");
+});
+
+test("the expiry timer persists expiry without browser or API reads", async () => {
+  const now = await databaseNow();
+  const p = await submitted("WORKING_AT_HEIGHT", {
+    plannedEnd: new Date(now.getTime() + 2000).toISOString(),
+  });
+  const stop = startExpiryWorker(50);
+  try {
+    const deadline = Date.now() + 6000;
+    let status = p.status;
+    while (Date.now() < deadline) {
+      // Direct SELECT only: this does not call the API's expiry reconciliation.
+      status = (await fresh(p)).status;
+      if (status === "EXPIRED") break;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    assert.equal(status, "EXPIRED");
+    const events = await rows<{ actorId: string | null }>(
+      "SELECT actor_id FROM audit_events WHERE permit_id=$1 AND action='EXPIRED'",
+      [p.id],
+    );
+    assert.equal(events.length, 1);
+    assert.equal(events[0].actorId, null);
+  } finally {
+    stop();
+  }
 });

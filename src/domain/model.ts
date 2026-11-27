@@ -105,6 +105,16 @@ export interface Extension {
   decisionComment: string | null;
   createdAt: string;
 }
+export interface GasTest {
+  id: string;
+  permitId: string;
+  actorId: string;
+  actorName?: string;
+  testTime: string;
+  data: Record<string, string | number>;
+  comment: string;
+  createdAt: string;
+}
 export class DomainError extends Error {
   constructor(
     public code: string,
