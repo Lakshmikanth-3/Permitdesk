@@ -10,7 +10,7 @@ Hi Tanzeel,
 
 I'm submitting PermitDesk, my Permit to Work module for the Web Development Intern assignment.
 
-- GitHub repository: https://github.com/Lakshmikanth-3/permitdesk
+- GitHub repository: https://github.com/Lakshmikanth-3/ShiftPermit
 - Live deployed module: **pending deployment and hosted database verification**
 - Camera-on Loom (6-8 minutes): **pending recording by Lakshmikanth**
 
