@@ -2,7 +2,15 @@
 
 Last updated: 27 November 2026. This records observed results, not intended future work.
 
-## Verified
+## Current local verification
+
+The latest domain suite passed 17 tests and the PostgreSQL/API suite passed 16. The latter includes append-only gas retests, preserved approvals and scope, unsafe-result resume rejection, and an actual expiry-worker timer that persists expiry and a System audit without browser or API reads. Both migrations were applied locally.
+
+Five Chrome scenarios passed across runs: four in the full run and the corrected gas-retest scenario in a focused rerun. Coverage includes all four adaptive drafts, reload/persistence, register filters, authenticated QR view, administration, the full height-permit lifecycle, conflict warnings, extension approval, mandatory rejection reasons, gas retest history and elapsed work logging. The work-log test waits a real authorized minute; it does not rewrite timestamps. Production compilation passed with the corrected retest form.
+
+The earlier CI result below applies to its named commit, not subsequent changes. The earlier suite counts are retained as historical evidence.
+
+## Earlier verified checks
 
 | Check                     | Evidence / result                                                                                                                                                                                                                                                                                                                                       |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -23,10 +31,9 @@ Last updated: 27 November 2026. This records observed results, not intended futu
 - Publish the app at a public URL with the actual hosted database configured.
 - Enable and observe a successful production expiry scheduler run; verify persisted expiry and its audit event without depending on API reads or a browser timer.
 - Exercise the deployed auth and permit workflow, including direct API denial cases.
-- Finish broader UI checks for the other three creation variants, register filters, draft return, administration, QR and extension dialogs.
 - Record and review Lakshmikanth's camera-on 6-8 minute Loom, then attach its accessible URL.
 - Replace the pending links in the submission draft and confirm the actual deadline.
 
 ## Limits of the evidence
 
-Local and CI checks do not prove a working public deployment. The browser scenario covers one complete height-permit lifecycle; it does not prove every dialog or every permit variant was individually clicked. The local expiry process exists and its database function is tested, but production cron is not yet configured or verified. No Loom has been recorded and no email has been sent.
+Local and CI checks do not prove a working public deployment. Browser scenarios create persistent QA records, so use a dedicated demo environment. The local expiry process and timer are tested, but production cron is not yet configured or verified. No Loom has been recorded and no email has been sent.
