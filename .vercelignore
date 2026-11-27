@@ -1,0 +1,12 @@
+.git/
+.local/
+.env*
+node_modules/
+.next/
+out/
+coverage/
+playwright-report/
+test-results/
+*.log
+*.tsbuildinfo
+AGENTS.md
