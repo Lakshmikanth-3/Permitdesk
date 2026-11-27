@@ -1,7 +1,8 @@
 name: Expire production permits
 on:
   schedule:
-    - cron: '*/5 * * * *'
+    # Stagger from common round-minute schedules to reduce shared-runner contention.
+    - cron: '3-58/5 * * * *'
   workflow_dispatch:
 permissions: {}
 concurrency:
