@@ -1,6 +1,6 @@
 # Architecture decisions
 
-Status: implemented, tested and deployed on Vercel with Neon PostgreSQL. External expiry execution is verified; the first timer-triggered run remains unobserved. See VERIFICATION.md for evidence.
+Status: implemented, tested and deployed on Vercel with Neon PostgreSQL. External expiry execution and a successful automatic timer-triggered run are verified. See VERIFICATION.md for evidence.
 
 ## Product boundary
 

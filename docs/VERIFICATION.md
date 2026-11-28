@@ -17,7 +17,7 @@ Last updated: 28 November 2026 (IST). This records observed results, not intende
 - All four demo logins and Secure/HttpOnly session cookies passed. Direct live HTTP checks rejected anonymous permit/cron access, requester admin access, area-owner permit creation, forged status fields, cross-origin writes, draft activation/work logging, and admin self-approval in both slots.
 - All five Chrome scenarios passed on production across runs: three in the initial full run and both affected cases in a successful focused rerun. Initial failures were stalled page requests; this is not represented as a clean first run. Coverage includes five adaptive drafts, filters, QR, administration, gas retests, extensions, rejection, elapsed work, mobile views and the full approval-to-verified-handback lifecycle.
 - [Production expiry execution 46063478607](https://github.com/Lakshmikanth-3/ShiftPermit/actions/runs/46063478607) succeeded and returned `expired: 1`. Its request ran from `2026-11-27T20:25:09.217Z` to `20:25:10.797Z`. The untouched, unapproved PTW-01030 received its System EXPIRED audit at `20:25:10.672Z`, inside that execution window. The first subsequent detail read was at `20:31:01.056Z`, 350,384 ms after expiry was persisted.
-- The expiry workflow is active on default branch `main` with a five-minute schedule. Observed executions were `workflow_dispatch` tests, not scheduler-triggered events. The first automatic `schedule` event has not yet been observed. Queue delays and idle-repository suspension are documented in the README.
+- The first automatic [scheduled expiry run 46105216470](https://github.com/Lakshmikanth-3/ShiftPermit/actions/runs/46105216470) completed successfully with event `schedule`. Its endpoint request ran from `2026-11-28T03:56:46.189Z` to `03:56:48.171Z` and returned `expired: 1`. This verifies unattended production scheduling as well as the earlier manual execution. A successful run does not guarantee exact five-minute delivery; shared-runner delays and idle-repository suspension remain documented in the README.
 - [Implementation CI run 46056251782](https://github.com/Lakshmikanth-3/ShiftPermit/actions/runs/46056251782) passed for `e3a738cd81ae6f271439a3c193cf9a9e7abd314f`: 20 domain tests, 19 PostgreSQL/API tests, type checking and production build. The new integration case verifies actual seed expiry and idempotent reruns.
 
 
@@ -50,10 +50,9 @@ The Excavation/readiness implementation at `5d7fdf58856c9d1ada2ad511d83c7d345ba1
 
 ## Still required before final submission
 
-- Observe the first automatic `schedule` execution. Manual job execution and persisted production expiry are already verified.
 - Record and review Lakshmikanth's camera-on 6-8 minute Loom, then attach its accessible URL.
 - Replace the pending links in the submission draft and confirm the actual deadline.
 
 ## Limits of the evidence
 
-Production claims are limited to the observed checks above. Browser scenarios create persistent QA records in the dedicated demo. The external job has proven persisted expiry by manual dispatch; automatic cadence remains unobserved. No Loom has been recorded and no email has been sent.
+Production claims are limited to the observed checks above. Browser scenarios create persistent QA records in the dedicated demo. The external job has proven persisted expiry by manual dispatch and a successful automatic scheduled execution. No submission-ready camera-on Loom has been recorded and no email has been sent.

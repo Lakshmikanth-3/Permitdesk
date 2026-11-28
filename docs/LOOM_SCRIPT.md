@@ -46,7 +46,7 @@ When the job is finished, the requester enters completion notes. Safety then sep
 
 This timeline records who made each decision, when, the change and the comment. It is readable on the permit, and the database rejects updates or deletes of history records through its normal tables.
 
-Expiry is enforced by server time, even if someone calls the API directly. A separate authenticated job can persist expiry without a browser being open. I verified that using a manually dispatched production job and its System audit entry. The workflow is scheduled, but I have not yet observed an automatic schedule event, so I am keeping that limitation explicit.
+Expiry is enforced by server time, even if someone calls the API directly. A separate authenticated job can persist expiry without a browser being open. I verified that using a manually dispatched production job and its System audit entry. An automatic scheduled production run also succeeded and expired one permit. Shared runner delays are still possible, so API enforcement does not depend on the job arriving exactly on time.
 
 An expired permit cannot be resumed. A valid permit can request a capped extension, which needs an independent safety decision.
 

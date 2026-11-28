@@ -43,7 +43,7 @@ Two requests can pass a browser check at the same time. A PostgreSQL row lock se
 
 **What happens when the browser is closed?**
 
-Production has a five-minute GitHub Actions workflow calling an authenticated expiry endpoint. Show its successful execution and PTW-01030's System audit as evidence of expiry without a browser read. The observed job was manually dispatched; do not claim an automatic schedule event was observed until it appears in Actions. API time-window enforcement remains immediate even if a runner is delayed.
+Production has a five-minute GitHub Actions workflow calling an authenticated expiry endpoint. Show its successful execution and PTW-01030's System audit as evidence of expiry without a browser read. Also show automatic scheduled run 46105216470, which succeeded and expired one permit. This proves a timer-triggered execution; runner timing is still not a strict service guarantee. API time-window enforcement remains immediate even if a runner is delayed.
 
 **Could someone approve their own request as admin?**
 
