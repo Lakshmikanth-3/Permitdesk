@@ -6,11 +6,20 @@ Last updated: 30 November 2026 (IST). This records observed results, not intende
 
 The public application and `/api/health` currently return HTTP **402**, with `Payment required` and `DEPLOYMENT_DISABLED`. Earlier successful checks below are historical evidence, not current availability. The precise account restriction is not verified because Vercel CLI inspection returned `Not authorized` / `forbidden` and requires account/team access to change before retrying.
 
-Scheduled expiry runs 46385117466, 46328562790 and 46293883523 failed at the endpoint step. The most recent successful source CI is [46138360670](https://github.com/Lakshmikanth-3/ShiftPermit/actions/runs/46138360670), for `f38fe7e6c2b48c999455bad04a972bd82d357f71`. Passing CI does not restore the disabled deployment.
+Scheduled expiry runs 46385117466, 46328562790 and 46293883523 failed at the endpoint step. At the hosting incident check, successful source CI was [46138360670](https://github.com/Lakshmikanth-3/ShiftPermit/actions/runs/46138360670), for `f38fe7e6c2b48c999455bad04a972bd82d357f71`. Passing CI does not restore the disabled deployment.
 
 Recovery requires the owning account to inspect Vercel usage/billing and restore access. No paid plan, billing change or workaround account has been created. After restoration, recheck public health, four role logins and a successful expiry job before submitting. Vercel's [deployment-disabled guidance](https://vercel.com/docs/errors/deployment_disabled) lists usage and plan checks; the exact cause here must be confirmed in the account dashboard.
 
 The 7:11 screen-only practice MP4 remains available locally. User narration/camera footage and a submission-ready Loom link are still missing. No email has been sent.
+
+## Complete-history register follow-up — 30 November 2026
+
+- The register now requests 25-record server-filtered pages. Search includes permit number, work title, equipment tag and team. Status, type, area, IST date overlap, own requests and pending approvals apply before pagination. A dedicated expiring-soon filter matches the metric shortcut.
+- Counts and the next-expiry banner query the full database rather than the current page. Stable ordering includes permit ID. Filter changes reset the page; older in-flight register responses cannot replace newer query results.
+- Local verification passed: 24 unit tests, 21 PostgreSQL/API integration tests, TypeScript checks, production build and all seven sequential Chrome scenarios against the local production build (including pagination and filter-reset controls).
+- New database evidence includes 305 matching history records, disjoint page boundaries, a final partial page, empty out-of-range pages, team search, invalid parameter rejection, and pending-approval equivalence with the domain policy for all four roles.
+- The initial development-server browser run was not clean: development effect replay affected the session-failure interception, and overlapping browser commands caused a trace-file collision. A new test initially filtered drafts although its fixture submits permits; that test assumption was corrected. The final production-browser suite ran sequentially and passed.
+- This follow-up is verified locally. Vercel remains disabled; these results do not claim the new feature is live. The silent practice video predates pagination, and its outdated rewrite discussion must be re-recorded for submission.
 
 ## Connection recovery follow-up
 

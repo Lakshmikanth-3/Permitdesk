@@ -188,7 +188,7 @@ Set `BROWSER_BASE_URL` to use another deployment. Browser checks use separate ro
 - Camera-on Loom recording and the final submission email are pending.
 - This is a shared demo with public role credentials. It models authorization rules but is not a certified safety system. Site policy requires plant-specific review before real operational use.
 - Other users' screens refresh every 30 seconds and on focus; server mutations enforce a suspension immediately. Websockets and notifications are intentionally excluded by the assignment.
-- The register returns up to 300 permits. A larger plant needs server-backed pagination and filtering across its full history.
+- The register filters the complete history on the server and displays 25 permits per page. Dashboard counts cover all records. Offset pagination is deliberately simple; very large histories would benefit from cursor pagination and query-plan tuning.
 - The initial production browser run exposed interrupted startup requests. The client now bounds requests, retries failed reads once, and shows explicit session recovery. Mutations are never automatically retried because their outcome may already have committed.
 - Atmospheric readings are recorded manually; continuous gas-monitor integration and periodic monitoring records would be next safety work.
 - Gas retests are separate immutable observations during suspension, recorded by an independent safety officer/admin. Unsafe results are retained and prevent resumption. Original approved job data and approvals remain intact; resuming still requires a separate safety decision within the validity window.

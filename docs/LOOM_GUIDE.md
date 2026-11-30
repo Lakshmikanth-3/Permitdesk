@@ -61,7 +61,7 @@ An exit accounts for a person leaving danger. Blocking that record would not mak
 
 Choose one real limitation you understand. For example: replace the two-slot routing with a small policy service for substitutes and delegated areas, retaining revision-bound decisions and self-approval checks. Or wire the register controls to paginated server queries across the full permit history. Gas retests already exist; do not present them as missing.
 
-A concrete rewrite is the register: it currently filters a bounded list in the browser, while the server caps results at 300. Connect the controls to server pagination and filtering so historical searches cover the entire database. The request wrapper now has bounded requests and explicit session recovery; mutations are deliberately never retried automatically.
+The register now uses server-side filtering and pagination, so do not describe the old 300-record search limitation as current. A concrete rewrite to discuss is the two-slot approval routing: introduce plant-specific policy and substitute approvers while retaining independent actors, revision-bound decisions and self-approval checks.
 
 ## Final check
 

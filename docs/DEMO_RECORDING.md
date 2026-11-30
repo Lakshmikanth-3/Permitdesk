@@ -15,3 +15,5 @@ It combines two screen takes of the same demo permit, PTW-01041. The first take'
 **This is not the required Loom.** It contains no voice and no camera. Use the [speaking script](LOOM_SCRIPT.md) to practice, then record your own camera-on narration and a live screen demonstration in Loom. Speak only about code and decisions you understand. Check that your Loom recording option supports at least eight minutes.
 
 The final email still needs an accessible 6–8 minute camera-on Loom link. The assignment receipt date is unknown, so its deadline must be checked in the original message. No submission email has been sent.
+
+The practice video predates complete-history pagination. Its pagination-rewrite discussion is historical; the current speaking script instead discusses configurable approval routing. Re-record that section for submission.

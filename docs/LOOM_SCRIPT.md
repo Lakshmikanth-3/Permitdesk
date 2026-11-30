@@ -60,7 +60,7 @@ The tests check self-approval, wrong-area approval, missing approvals, exact exp
 
 ## 6:20–7:10 — What I would rewrite
 
-One part I would rewrite is how the register loads and filters permits. The current view filters a bounded list in the browser. That works for this demo, but a factory could have thousands of historical permits. I would connect the controls to paginated server queries so search covers the complete history without downloading everything.
+One part I would rewrite is approval routing. The current workflow has a fixed area-owner slot and a safety slot. That is easy to understand and fits this assignment, but different plants may need substitutes or additional checks. I would make routing a small policy service while preserving independent approvals and the rule that nobody approves their own work. The register now searches the full history using server-side filters and pagination.
 
 I would also add monitoring for the expiry scheduler before calling this production ready. This is a demonstration of the workflow, not a certified plant safety system.
 
