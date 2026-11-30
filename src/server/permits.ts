@@ -667,6 +667,22 @@ export async function getPermit(id: string, actor: Actor) {
     };
   });
 }
+// SQL equivalent of canApproveSlot, applied before pagination. The integration
+// suite compares returned pending work to the domain policy for every demo role.
+function pendingFor(actor: Actor, values: unknown[]) {
+  values.push(actor.id, actor.role, actor.areaIds);
+  const id = `$${values.length - 2}::uuid`;
+  const role = `$${values.length - 1}::text`;
+  const areas = `$${values.length}::uuid[]`;
+  const approved = `a.permit_id=p.id AND a.content_revision=p.content_revision AND a.decision='APPROVED'`;
+  const missing = (slot: string) =>
+    `NOT EXISTS (SELECT 1 FROM approvals a WHERE ${approved} AND a.role='${slot}')`;
+  return `(p.status='PENDING_APPROVAL' AND p.requester_id<>${id}
+    AND NOT EXISTS (SELECT 1 FROM approvals a WHERE ${approved} AND a.actor_id=${id})
+    AND ((${role}='ADMIN' AND (${missing("AREA_OWNER")} OR ${missing("SAFETY_OFFICER")}))
+      OR (${role}='AREA_OWNER' AND p.area_id=ANY(${areas}) AND ${missing("AREA_OWNER")})
+      OR (${role}='SAFETY_OFFICER' AND ${missing("SAFETY_OFFICER")})))`;
+}
 export async function listPermits(actor: Actor, params: URLSearchParams) {
   await expireDue();
   const filters = z
@@ -691,11 +707,18 @@ export async function listPermits(actor: Actor, params: URLSearchParams) {
       to: z.iso.datetime({ offset: true }).optional(),
       q: z.string().max(100).optional(),
       mine: z.enum(["true"]).optional(),
+      scope: z.enum(["all", "requests", "approvals"]).default("all"),
+      limit: z.coerce.number().int().min(1).max(300).default(300),
+      offset: z.coerce.number().int().min(0).max(1000000).default(0),
+      expiring: z.enum(["true"]).optional(),
     })
     .strict()
+    .refine((f) => !f.from || !f.to || Date.parse(f.from) <= Date.parse(f.to), {
+      message: "Start date must precede end date",
+    })
     .parse(Object.fromEntries(params));
-  const conditions: string[] = [];
-  const values: unknown[] = [];
+  const conditions: string[] = [],
+    values: unknown[] = [];
   const add = (sql: string, value: unknown) => {
     values.push(value);
     conditions.push(sql.replace("?", `$${values.length}`));
@@ -707,35 +730,64 @@ export async function listPermits(actor: Actor, params: URLSearchParams) {
   if (filters.to) add("p.planned_start<=?", filters.to);
   if (filters.q)
     add(
-      "(p.number || ' ' || p.title || ' ' || coalesce(e.tag,'')) ILIKE ?",
+      "(p.number || ' ' || p.title || ' ' || coalesce(e.tag,'') || ' ' || p.team) ILIKE ?",
       `%${filters.q}%`,
     );
-  const permits = await rows<Permit>(
-    `${joinedPermit} ${conditions.length ? "WHERE " + conditions.join(" AND ") : ""} ORDER BY CASE p.status WHEN 'ACTIVE' THEN 0 WHEN 'SUSPENDED' THEN 1 WHEN 'PENDING_APPROVAL' THEN 2 WHEN 'APPROVED' THEN 3 ELSE 4 END,p.planned_end ASC NULLS LAST,p.created_at DESC LIMIT 300`,
+  if (filters.scope === "requests") add("p.requester_id=?", actor.id);
+  if (filters.mine || filters.scope === "approvals")
+    conditions.push(pendingFor(actor, values));
+  if (filters.expiring)
+    conditions.push(
+      "p.status='ACTIVE' AND p.planned_end<=clock_timestamp()+interval '2 hours'",
+    );
+  const where = conditions.length ? " WHERE " + conditions.join(" AND ") : "";
+  const count = await one<{ total: number }>(
+    `SELECT count(*)::int AS total FROM (${joinedPermit}${where}) matches`,
     values,
   );
-  const all = permits.length
+  const permits = await rows<Permit>(
+    `${joinedPermit}${where} ORDER BY CASE p.status WHEN 'ACTIVE' THEN 0 WHEN 'SUSPENDED' THEN 1 WHEN 'PENDING_APPROVAL' THEN 2 WHEN 'APPROVED' THEN 3 ELSE 4 END,p.planned_end ASC NULLS LAST,p.created_at DESC,p.id LIMIT $${values.length + 1} OFFSET $${values.length + 2}`,
+    [...values, filters.limit, filters.offset],
+  );
+  const approvals = permits.length
     ? await rows<Approval>(
         "SELECT a.*,u.name AS actor_name FROM approvals a JOIN users u ON u.id=a.actor_id WHERE permit_id=ANY($1::uuid[])",
         [permits.map((p) => p.id)],
       )
     : [];
+  const summaryValues: unknown[] = [];
+  const pending = pendingFor(actor, summaryValues);
+  const summary = await one<{
+    all: number;
+    requests: number;
+    approvals: number;
+    active: number;
+    suspended: number;
+    expiring: number;
+  }>(
+    `SELECT count(*)::int AS all,
+    count(*) FILTER (WHERE p.requester_id=$1::uuid)::int AS requests,
+    count(*) FILTER (WHERE ${pending})::int AS approvals,
+    count(*) FILTER (WHERE p.status='ACTIVE')::int AS active,
+    count(*) FILTER (WHERE p.status='SUSPENDED')::int AS suspended,
+    count(*) FILTER (WHERE p.status='ACTIVE' AND p.planned_end<=clock_timestamp()+interval '2 hours')::int AS expiring FROM permits p`,
+    summaryValues,
+  );
+  const nextExpiry = await one<Permit>(
+    `${joinedPermit} WHERE p.status='ACTIVE' AND p.planned_end<=clock_timestamp()+interval '2 hours' ORDER BY p.planned_end,p.id LIMIT 1`,
+  );
   const now = await databaseNow();
-  const result = permits.map((p) => ({
-    ...p,
-    status: effectiveStatus(p, now),
-    approvals: all.filter((a) => a.permitId === p.id),
-  }));
   return {
-    permits: filters.mine
-      ? result.filter(
-          (p) =>
-            p.status === "PENDING_APPROVAL" &&
-            (canApproveSlot(p, actor, "AREA_OWNER", p.approvals) ||
-              canApproveSlot(p, actor, "SAFETY_OFFICER", p.approvals)),
-        )
-      : result,
+    permits: permits.map((p) => ({
+      ...p,
+      status: effectiveStatus(p, now),
+      approvals: approvals.filter((a) => a.permitId === p.id),
+    })),
+    total: count!.total,
+    limit: filters.limit,
+    offset: filters.offset,
+    summary: summary!,
+    nextExpiry: nextExpiry ?? null,
     serverTime: now.toISOString(),
-    limit: 300,
   };
 }

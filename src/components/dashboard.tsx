@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AlarmClock,
@@ -14,7 +14,7 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { Approval, Permit, statuses, Status, PermitType } from "@/domain/model";
-import { canApproveSlot, effectiveStatus } from "@/domain/lifecycle";
+import { effectiveStatus } from "@/domain/lifecycle";
 import { typeDefinitions } from "@/domain/permit-types";
 import { api } from "./api-client";
 import { useAuth } from "./providers";
@@ -41,6 +41,16 @@ export function Dashboard({
   const [data, setData] = useState<{
     permits: Row[];
     serverTime: string;
+    total: number;
+    summary: {
+      all: number;
+      requests: number;
+      approvals: number;
+      active: number;
+      suspended: number;
+      expiring: number;
+    };
+    nextExpiry: Row | null;
   } | null>(null);
   const [catalog, setCatalog] = useState<{ areas: Area[]; plants: Plant[] }>({
     areas: [],
@@ -56,29 +66,63 @@ export function Dashboard({
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [showDates, setShowDates] = useState(false);
+  const [expiringOnly, setExpiringOnly] = useState(false);
+  const [page, setPage] = useState({ key: "", offset: 0 });
+  const [settledKey, setSettledKey] = useState("");
+  const generation = useRef(0);
   const now = useServerClock(data?.serverTime);
+  const filterKey = useMemo(() => {
+    const params = new URLSearchParams({
+      limit: "25",
+      scope: tab === "mine" ? "requests" : tab,
+    });
+    if (status) params.set("status", status);
+    if (type) params.set("type", type);
+    if (area) params.set("area", area);
+    if (query.trim()) params.set("q", query.trim());
+    if (from)
+      params.set("from", new Date(`${from}T00:00:00+05:30`).toISOString());
+    if (to)
+      params.set("to", new Date(`${to}T23:59:59.999+05:30`).toISOString());
+    if (expiringOnly && status === "ACTIVE") params.set("expiring", "true");
+    return params.toString();
+  }, [tab, status, type, area, query, from, to, expiringOnly]);
+  const offset = page.key === filterKey ? page.offset : 0;
+  const requestKey = `${filterKey}&offset=${offset}`;
   const load = useCallback(async () => {
+    const version = ++generation.current;
     setRefreshing(true);
     try {
       const [result, cat] = await Promise.all([
-        api<{ permits: Row[]; serverTime: string }>("/api/permits"),
+        api<NonNullable<typeof data>>(`/api/permits?${requestKey}`),
         api<{ areas: Area[]; plants: Plant[] }>("/api/catalog"),
       ]);
+      if (version !== generation.current) return;
+      if (result.total > 0 && offset >= result.total) {
+        setPage({
+          key: filterKey,
+          offset: Math.floor((result.total - 1) / 25) * 25,
+        });
+        return;
+      }
       setData(result);
       setCatalog(cat);
+      setSettledKey(requestKey);
       setError("");
     } catch (e) {
-      setError((e as Error).message);
+      if (version === generation.current) setError((e as Error).message);
     } finally {
-      setRefreshing(false);
+      if (version === generation.current) setRefreshing(false);
     }
-  }, []);
+  }, [requestKey, filterKey, offset]);
   useEffect(() => {
-    void load();
+    const debounce = setTimeout(() => void load(), 200);
     const timer = setInterval(() => void load(), 30000);
     const focus = () => void load();
     window.addEventListener("focus", focus);
     return () => {
+      generation.current++;
+      clearTimeout(debounce);
       clearInterval(timer);
       window.removeEventListener("focus", focus);
     };
@@ -91,46 +135,19 @@ export function Dashboard({
       })) ?? [],
     [data, now],
   );
-  const needsMe = (p: Row) =>
-    !!user &&
-    p.status === "PENDING_APPROVAL" &&
-    (canApproveSlot(p, user, "AREA_OWNER", p.approvals) ||
-      canApproveSlot(p, user, "SAFETY_OFFICER", p.approvals));
-  const expiring = all.filter(
-    (p) =>
-      p.status === "ACTIVE" &&
-      p.plannedEnd &&
-      Date.parse(p.plannedEnd) - now <= 7200000,
-  );
-  const filtered = all.filter((p) => {
-    if (tab === "mine" && p.requesterId !== user?.id) return false;
-    if (tab === "approvals" && !needsMe(p)) return false;
-    if (status && p.status !== status) return false;
-    if (type && p.type !== type) return false;
-    if (area && p.areaId !== area) return false;
-    if (
-      query &&
-      !`${p.number} ${p.title} ${p.equipmentTag} ${p.team}`
-        .toLowerCase()
-        .includes(query.toLowerCase())
-    )
-      return false;
-    if (
-      from &&
-      (!p.plannedEnd ||
-        Date.parse(p.plannedEnd) < Date.parse(`${from}T00:00:00+05:30`))
-    )
-      return false;
-    if (
-      to &&
-      (!p.plannedStart ||
-        Date.parse(p.plannedStart) > Date.parse(`${to}T23:59:59+05:30`))
-    )
-      return false;
-    return true;
-  });
+  const filtered = settledKey === requestKey ? all : [];
+  const counts = data?.summary ?? {
+    all: 0,
+    requests: 0,
+    approvals: 0,
+    active: 0,
+    suspended: 0,
+    expiring: 0,
+  };
+  const expiring = data?.nextExpiry ? [data.nextExpiry] : [];
   if (!data && !error) return <Loading label="Loading permit register…" />;
   const clear = () => {
+    setExpiringOnly(false);
     setStatus("");
     setType("");
     setArea("");
@@ -138,7 +155,15 @@ export function Dashboard({
     setFrom("");
     setTo("");
   };
-  const hasFilters = !!(status || type || area || query || from || to);
+  const hasFilters = !!(
+    status ||
+    type ||
+    area ||
+    query ||
+    from ||
+    to ||
+    expiringOnly
+  );
   return (
     <>
       <div className="page-heading">
@@ -174,6 +199,7 @@ export function Dashboard({
           <button
             className={`metric-card ${status === "ACTIVE" ? "metric-selected" : ""}`}
             onClick={() => {
+              setExpiringOnly(false);
               setStatus(status === "ACTIVE" ? "" : "ACTIVE");
               setTab("all");
             }}
@@ -181,12 +207,7 @@ export function Dashboard({
             <span className="metric-label">
               Active now <FileCheck2 size={18} />
             </span>
-            <strong>
-              {all
-                .filter((p) => p.status === "ACTIVE")
-                .length.toString()
-                .padStart(2, "0")}
-            </strong>
+            <strong>{counts.active.toString().padStart(2, "0")}</strong>
             <span className="metric-note">
               <span className="mini-dot green" />
               Work currently authorized
@@ -195,6 +216,7 @@ export function Dashboard({
           <button
             className="metric-card metric-warning"
             onClick={() => {
+              setExpiringOnly(true);
               setStatus("ACTIVE");
               setTab("all");
             }}
@@ -202,12 +224,13 @@ export function Dashboard({
             <span className="metric-label">
               Expiring in 2 hours <AlarmClock size={18} />
             </span>
-            <strong>{expiring.length.toString().padStart(2, "0")}</strong>
+            <strong>{counts.expiring.toString().padStart(2, "0")}</strong>
             <span className="metric-note">Check the remaining work window</span>
           </button>
           <button
             className="metric-card"
             onClick={() => {
+              setExpiringOnly(false);
               setTab("approvals");
               setStatus("");
             }}
@@ -215,14 +238,13 @@ export function Dashboard({
             <span className="metric-label">
               Awaiting my approval <CheckCheck size={18} />
             </span>
-            <strong>
-              {all.filter(needsMe).length.toString().padStart(2, "0")}
-            </strong>
+            <strong>{counts.approvals.toString().padStart(2, "0")}</strong>
             <span className="metric-note">Ready for your review</span>
           </button>
           <button
             className={`metric-card ${status === "SUSPENDED" ? "metric-selected" : ""}`}
             onClick={() => {
+              setExpiringOnly(false);
               setStatus(status === "SUSPENDED" ? "" : "SUSPENDED");
               setTab("all");
             }}
@@ -230,12 +252,7 @@ export function Dashboard({
             <span className="metric-label">
               Work suspended <ShieldAlert size={18} />
             </span>
-            <strong>
-              {all
-                .filter((p) => p.status === "SUSPENDED")
-                .length.toString()
-                .padStart(2, "0")}
-            </strong>
+            <strong>{counts.suspended.toString().padStart(2, "0")}</strong>
             <span className="metric-note">Reinspection before restart</span>
           </button>
         </div>
@@ -247,9 +264,9 @@ export function Dashboard({
           </span>
           <div>
             <strong>
-              {expiring.length === 1
+              {counts.expiring === 1
                 ? "One permit is nearing expiry"
-                : `${expiring.length} permits are nearing expiry`}
+                : `${counts.expiring} permits are nearing expiry`}
             </strong>
             <span>Work must stop at the end of the approved window.</span>
           </div>
@@ -278,15 +295,18 @@ export function Dashboard({
               role="tab"
               aria-selected={tab === key}
               className={tab === key ? "active" : ""}
-              onClick={() => setTab(key)}
+              onClick={() => {
+                setExpiringOnly(false);
+                setTab(key);
+              }}
             >
               {label}
               <span>
                 {key === "all"
-                  ? all.length
+                  ? counts.all
                   : key === "mine"
-                    ? all.filter((p) => p.requesterId === user?.id).length
-                    : all.filter(needsMe).length}
+                    ? counts.requests
+                    : counts.approvals}
               </span>
             </button>
           ))}
@@ -296,6 +316,7 @@ export function Dashboard({
             <Search size={18} />
             <input
               aria-label="Search permits"
+              maxLength={100}
               placeholder="Search permit, equipment or team"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -304,7 +325,10 @@ export function Dashboard({
           <select
             aria-label="Filter by status"
             value={status}
-            onChange={(e) => setStatus(e.target.value)}
+            onChange={(e) => {
+              setExpiringOnly(false);
+              setStatus(e.target.value);
+            }}
           >
             <option value="">All statuses</option>
             {statuses.map((s) => (
@@ -371,7 +395,7 @@ export function Dashboard({
         )}
         <div className="register-count">
           <span>
-            {filtered.length} {filtered.length === 1 ? "permit" : "permits"}
+            {data?.total ?? 0} {data?.total === 1 ? "permit" : "permits"}
             {hasFilters ? " matching filters" : ""}
           </span>
           {hasFilters && <button onClick={clear}>Clear filters</button>}
@@ -380,7 +404,9 @@ export function Dashboard({
             Refreshes every 30 seconds
           </span>
         </div>
-        {!filtered.length ? (
+        {settledKey !== requestKey && !error ? (
+          <Loading label="Updating permit register…" />
+        ) : !filtered.length ? (
           <Empty
             title={
               tab === "approvals"
@@ -487,6 +513,29 @@ export function Dashboard({
               </tbody>
             </table>
           </div>
+        )}
+        {!!data?.total && settledKey === requestKey && (
+          <nav aria-label="Permit pages" className="register-count">
+            <button
+              className="button secondary"
+              disabled={refreshing || offset === 0}
+              onClick={() =>
+                setPage({ key: filterKey, offset: Math.max(0, offset - 25) })
+              }
+            >
+              Previous page
+            </button>
+            <span aria-live="polite">
+              {offset + 1}–{offset + filtered.length} of {data.total}
+            </span>
+            <button
+              className="button secondary"
+              disabled={refreshing || offset + 25 >= data.total}
+              onClick={() => setPage({ key: filterKey, offset: offset + 25 })}
+            >
+              Next page
+            </button>
+          </nav>
         )}
       </section>
       <div className="register-bottom">

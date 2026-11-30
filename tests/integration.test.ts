@@ -9,6 +9,8 @@ import { demoIds, demoPassword, sampleTypeData, seed } from "../scripts/seed";
 import { emptyContent, precautionsFor } from "../src/domain/permit-types";
 import { Permit, PermitType } from "../src/domain/model";
 import { databaseNow, one, pool, rows } from "../src/server/db";
+import { canApproveSlot } from "../src/domain/lifecycle";
+import { loadActor } from "../src/server/auth";
 import { startExpiryWorker } from "../scripts/expiry-worker";
 
 config({ path: ".env.local", quiet: true });
@@ -766,5 +768,90 @@ test("the expiry timer persists expiry without browser or API reads", async () =
     assert.equal(events[0].actorId, null);
   } finally {
     stop();
+  }
+});
+
+test("register searches the complete history, pages without duplicates, and counts all matching records", async () => {
+  await pool().query(
+    "INSERT INTO permits(type,requester_id,title,team) SELECT 'WORKING_AT_HEIGHT',$1,'History pagination fixture ' || n,'Pagination search crew' FROM generate_series(1,305) n",
+    [demoIds.requester],
+  );
+  const first = await api("/permits?q=History%20pagination%20fixture&limit=25");
+  const second = await api(
+    "/permits?q=History%20pagination%20fixture&limit=25&offset=25",
+  );
+  const last = await api(
+    "/permits?q=History%20pagination%20fixture&limit=25&offset=300",
+  );
+  for (const result of [first, second, last]) {
+    assert.equal(result.status, 200, JSON.stringify(result.body));
+    assert.equal(result.body.total, 305);
+  }
+  assert.equal(first.body.permits.length, 25);
+  assert.equal(last.body.permits.length, 5);
+  assert.equal(
+    new Set([...first.body.permits, ...second.body.permits].map((p) => p.id))
+      .size,
+    50,
+  );
+  const crew = await api(
+    "/permits?q=Pagination%20search%20crew&scope=requests&limit=1",
+  );
+  assert.equal(crew.body.total, 305);
+  assert.equal(crew.body.permits.length, 1);
+  const beyond = await api(
+    "/permits?q=History%20pagination%20fixture&offset=500",
+  );
+  assert.equal(beyond.body.total, 305);
+  assert.equal(beyond.body.permits.length, 0);
+  for (const query of [
+    "limit=0",
+    "limit=301",
+    "offset=-1",
+    "offset=1.5",
+    "scope=other",
+    "from=2027-01-02T00:00:00Z&to=2027-01-01T00:00:00Z",
+  ])
+    assert.equal((await api("/permits?" + query)).status, 422);
+});
+test("pending approval filtering precedes pagination and agrees with the domain policy for every role", async () => {
+  const p = await submitted();
+  await action(p, "approve_area", "owner");
+  const waiting = await rows<Permit>(
+    "SELECT * FROM permits WHERE status='PENDING_APPROVAL'",
+  );
+  for (const [role, id] of [
+    ["requester", demoIds.requester],
+    ["owner", demoIds.owner],
+    ["safety", demoIds.safety],
+    ["admin", demoIds.admin],
+  ]) {
+    const actor = (await loadActor(id))!;
+    const expected: string[] = [];
+    for (const permit of waiting) {
+      const decisions = await rows<any>(
+        "SELECT * FROM approvals WHERE permit_id=$1",
+        [permit.id],
+      );
+      if (
+        canApproveSlot(permit, actor, "AREA_OWNER", decisions) ||
+        canApproveSlot(permit, actor, "SAFETY_OFFICER", decisions)
+      )
+        expected.push(permit.id);
+    }
+    const result = await api(
+      "/permits?mine=true&limit=1",
+      "GET",
+      undefined,
+      role,
+    );
+    assert.equal(result.status, 200, JSON.stringify(result.body));
+    assert.equal(result.body.total, expected.length);
+    assert.equal(result.body.summary.approvals, expected.length);
+    assert.ok(
+      result.body.permits.every((permit: Permit) =>
+        expected.includes(permit.id),
+      ),
+    );
   }
 });

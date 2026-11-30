@@ -566,3 +566,31 @@ test("work logging rejects unelapsed time and persists an authorized minute", as
   });
   await page.close();
 });
+
+test("register pages through server-filtered results and resets the page when filters change", async () => {
+  const title = `Pagination browser ${run}`;
+  for (let i = 0; i < 27; i++)
+    await fixture("WORKING_AT_HEIGHT", `${title} ${i}`);
+  const page = await contexts.requester.newPage();
+  await page.goto("/");
+  await page.getByLabel("Search permits").fill(title);
+  await expect(page.locator("tbody tr")).toHaveCount(25);
+  const pages = page.getByRole("navigation", {
+    name: "Permit pages",
+    exact: true,
+  });
+  await expect(pages).toContainText("1–25 of 27");
+  await pages.getByRole("button", { name: "Next page", exact: true }).click();
+  await expect(page.locator("tbody tr")).toHaveCount(2);
+  await expect(pages).toContainText("26–27 of 27");
+  await expect(
+    pages.getByRole("button", { name: "Next page", exact: true }),
+  ).toBeDisabled();
+  await page.getByLabel("Filter by status").selectOption("PENDING_APPROVAL");
+  await expect(pages).toContainText("1–25 of 27");
+  await expect(page.locator("tbody tr")).toHaveCount(25);
+  await expect(
+    pages.getByRole("button", { name: "Previous page", exact: true }),
+  ).toBeDisabled();
+  await page.close();
+});
