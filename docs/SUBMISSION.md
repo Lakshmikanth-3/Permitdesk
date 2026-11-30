@@ -1,6 +1,6 @@
 # Submission draft
 
-Status: not sent. Add the verified camera-on Loom link and confirm the deadline before sending.
+Status: not sent. Restore the currently disabled Vercel deployment, add the verified camera-on Loom link and confirm the deadline before sending.
 
 To: tanzeel@opmaint.com
 

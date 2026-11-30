@@ -8,10 +8,10 @@ Source: https://www.cloutgency.com/web-development-intern plus the detailed assi
 
 ## Deliverables
 
-Audit: the current ShiftPermit source is implemented and locally tested. [CI run 46044302039](https://github.com/Lakshmikanth-3/ShiftPermit/actions/runs/46044302039) passed for `85a36f932e3f78c3ef181a8c3a489c1722a9d7bf`: 20 domain tests, 18 PostgreSQL/API tests, type checking and production build. Five Chrome scenarios passed on the same application code. Checked implementation items do not claim a verified public deployment.
+Audit updated 30 November 2026: source CI and earlier production/browser checks are recorded in VERIFICATION.md. The public deployment is currently disabled by Vercel (HTTP 402), so the live-delivery requirement is reopened. A silent practice video does not satisfy the camera-on Loom requirement.
 
 - [x] Incremental Git history; GitHub repository public or private with tanzeel@opmaint.com invited.
-- [x] Publicly reachable deployment with a real database and populated seed: https://shiftpermit.vercel.app. Public health, four-role login and direct API denials verified.
+- [ ] Restore publicly reachable deployment: https://shiftpermit.vercel.app currently returns HTTP 402 DEPLOYMENT_DISABLED. Earlier database/seed/login verification remains historical; recheck after recovery.
 - [x] README: reproducible setup, four role logins, assumptions, next work, known limitations, AI usage.
 - [ ] Camera-on Loom, 6-8 minutes: working demo, one code decision to defend, one weakness to rewrite.
 - [x] Submission email draft to tanzeel@opmaint.com, subject Web Dev Intern Assignment - <Your Name>.

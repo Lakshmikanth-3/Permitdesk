@@ -1,5 +1,7 @@
 # PermitDesk
 
+> Deployment status (30 November 2026): Vercel currently returns HTTP 402 DEPLOYMENT_DISABLED. Account access is required to diagnose and restore hosting. Earlier successful deployment checks are historical. See [verification](docs/VERIFICATION.md).
+
 A permit-to-work module for maintenance teams to authorize, monitor, and safely close hazardous jobs.
 
 Built by **Lakshmikanth** for the Opmaint Web Development Intern assignment. React + TypeScript, Next.js and PostgreSQL.
