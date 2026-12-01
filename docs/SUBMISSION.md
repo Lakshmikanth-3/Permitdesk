@@ -1,6 +1,6 @@
 # Submission draft
 
-Status: not sent. Restore the currently disabled Vercel deployment, add the verified camera-on Loom link and confirm the deadline before sending.
+Status: not sent. The new Vercel deployment is reachable. The expiry workflow targets the new URL. Add the verified camera-on Loom link and confirm the deadline before sending.
 
 To: tanzeel@opmaint.com
 
@@ -11,7 +11,7 @@ Hi Tanzeel,
 I'm submitting PermitDesk, my Permit to Work module for the Web Development Intern assignment.
 
 - GitHub repository: https://github.com/Lakshmikanth-3/ShiftPermit
-- Live deployed module: https://shiftpermit.vercel.app
+- Live deployed module: https://permitdesk-theta.vercel.app
 - Camera-on Loom (6-8 minutes): **pending recording by Lakshmikanth**
 
 The module covers the four permit types, independent area/safety approvals, server-enforced lifecycle rules, expiry, closure verification and an immutable audit timeline. I also added extension requests, area/time conflict warnings, a mobile field view, QR access and optional approval signatures, immutable gas retests, a start-readiness panel and a fifth Excavation type through the shared registry.

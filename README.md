@@ -1,6 +1,6 @@
 # PermitDesk
 
-> Deployment status (30 November 2026): Vercel currently returns HTTP 402 DEPLOYMENT_DISABLED. The supplied dashboard confirms that the owning account exceeded its CPU allowance (4h 4m / 4h); hosting needs a permitted recovery path. Earlier successful deployment checks are historical. See [verification](docs/VERIFICATION.md).
+> Deployment status (1 December 2026): PermitDesk is deployed under the user-selected Vercel account at https://permitdesk-theta.vercel.app. Public health returned HTTP 200 with PostgreSQL connectivity. The old shiftpermit deployment remains historical. The expiry workflow targets the new URL. Its authenticated endpoint returned HTTP 200; automatic executions must be verified separately.
 
 A permit-to-work module for maintenance teams to authorize, monitor, and safely close hazardous jobs.
 
@@ -8,7 +8,7 @@ Built by **Lakshmikanth** for the Opmaint Web Development Intern assignment. Rea
 
 **Repository:** [Lakshmikanth-3/ShiftPermit](https://github.com/Lakshmikanth-3/ShiftPermit). The application is named PermitDesk. Existing development commits are preserved in this repository; the repository move does not create new development history. [ShiftPermit clean-checkout CI](https://github.com/Lakshmikanth-3/ShiftPermit/actions/runs/46056251782) passed with PostgreSQL 17, including Excavation, readiness and hosted-seed regression checks.
 
-**Live application:** [shiftpermit.vercel.app](https://shiftpermit.vercel.app). Hosted on Vercel with a dedicated Neon Free PostgreSQL database. All four demo logins and direct API permission checks have passed on the public deployment. The camera-on Loom and submission email are still pending. See the [verification record](docs/VERIFICATION.md).
+**Live application:** [permitdesk-theta.vercel.app](https://permitdesk-theta.vercel.app). Hosted on Vercel in `slakshmikanthpsl123-4019s-projects`, using the existing dedicated Neon PostgreSQL database. Earlier public verification results are recorded separately in the verification history. The camera-on Loom and submission email are still pending. See the [verification record](docs/VERIFICATION.md).
 
 ## Run the populated app
 
@@ -135,7 +135,7 @@ API authorization uses the exact end boundary regardless of housekeeping timing.
 
 ### Vercel deployment
 
-- The linked project is `shiftpermit`; its production database is the dedicated `shiftpermit-db` Neon Free resource in Singapore. Runtime functions are also in Singapore.
+- The linked project is `permitdesk` in `slakshmikanthpsl123-4019s-projects`; its production database is the dedicated `shiftpermit-db` Neon Free resource in Singapore. Runtime functions are also in Singapore.
 - The Neon integration provides pooled `DATABASE_URL` for requests and `DATABASE_URL_UNPOOLED` for migrations. Keep both private. Do not upload `.env.local` or `.local/`; `.vercelignore` excludes them explicitly.
 - Set production `APP_URL` to the verified HTTPS origin. Generate a random `CRON_SECRET` of at least 32 characters and store the same value in the GitHub Actions secret `PERMITDESK_CRON_SECRET`.
 - `vercel.json` runs `npm run db:prepare-hosted && npm run build`. Preparation is restricted to Vercel with a remote database and applies checksum-protected migrations using the direct connection.
