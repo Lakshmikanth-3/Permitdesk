@@ -406,3 +406,22 @@
 .session-recovery .button {
   min-height: 48px;
 }
+
+.detail-heading .heading-actions {
+  flex-wrap: wrap;
+}
+.status-refresh-warning > svg {
+  flex-shrink: 0;
+}
+.status-refresh-warning > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media screen and (max-width: 760px) {
+  .field-shell .detail-heading .heading-actions {
+    display: flex;
+  }
+  .field-shell .detail-heading .heading-actions > :not(.permit-refresh-button) {
+    display: none;
+  }
+}

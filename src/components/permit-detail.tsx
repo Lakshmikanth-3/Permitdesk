@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import QRCode from "qrcode";
 import {
@@ -107,6 +107,10 @@ export function PermitDetail({
   const [data, setData] = useState<Detail | null>(null);
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
+  const [refreshError, setRefreshError] = useState("");
+  const [refreshing, setRefreshing] = useState(false);
+  const [confirmedAt, setConfirmedAt] = useState(0);
+  const generation = useRef(0);
   const [tab, setTab] = useState("overview");
   const [modal, setModal] = useState<Action | "qr" | null>(null);
   const [busy, setBusy] = useState(false);
@@ -121,11 +125,18 @@ export function PermitDetail({
   const [qr, setQr] = useState("");
   const now = useServerClock(data?.serverTime);
   const load = useCallback(async () => {
+    const current = ++generation.current;
+    setRefreshing(true);
     try {
       const result = await api<Detail>(`/api/permits/${id}`);
+      if (current !== generation.current) return;
       setData(result);
+      setConfirmedAt(Date.now());
+      setRefreshError("");
     } catch (e) {
-      setError((e as Error).message);
+      if (current === generation.current) setRefreshError((e as Error).message);
+    } finally {
+      if (current === generation.current) setRefreshing(false);
     }
   }, [id]);
   useEffect(() => {
@@ -134,6 +145,7 @@ export function PermitDetail({
     const focus = () => void load();
     window.addEventListener("focus", focus);
     return () => {
+      generation.current++;
       clearInterval(timer);
       window.removeEventListener("focus", focus);
     };
@@ -149,12 +161,18 @@ export function PermitDetail({
   const closeModal = useCallback(() => {
     if (!busy) setModal(null);
   }, [busy]);
-  if (!data)
-    return error ? (
-      <ErrorBanner message={error} />
+  if (!data || data.permit.id !== id)
+    return refreshError ? (
+      <>
+        <ErrorBanner message={refreshError} />
+        <button className="button secondary" disabled={refreshing} onClick={() => void load()}>
+          Retry permit status
+        </button>
+      </>
     ) : (
       <Loading label="Loading permit and audit trail…" />
     );
+  const stale = !!refreshError || Date.now() - confirmedAt > 60000;
   const p = {
     ...data.permit,
     status: effectiveStatus(data.permit, new Date(now)),
@@ -163,7 +181,8 @@ export function PermitDetail({
     p.status === "EXPIRED"
       ? data.actions.filter((a) => a === "exit")
       : data.actions;
-  const allowed = (a: Action) => available.includes(a);
+  const allowed = (a: Action) =>
+    available.includes(a) && (!stale || a === "suspend" || a === "exit");
   const currentApprovals = data.approvals.filter(
     (a) => a.contentRevision === p.contentRevision,
   );
@@ -186,6 +205,12 @@ export function PermitDetail({
     setModal(action);
   }
   async function perform(action: Action, extra: Record<string, unknown> = {}) {
+    if (!allowed(action)) {
+      setError("Refresh the permit status before continuing.");
+      return;
+    }
+    // Reads started before this mutation cannot restore its previous state.
+    generation.current++;
     setBusy(true);
     setError("");
     try {
@@ -260,6 +285,13 @@ export function PermitDetail({
         </div>
         <div className="heading-actions no-print">
           <button
+            className="button secondary permit-refresh-button"
+            disabled={refreshing || busy}
+            onClick={() => void load()}
+          >
+            {refreshing ? "Checking status…" : "Refresh permit status"}
+          </button>
+          <button
             className="button secondary"
             onClick={() => {
               setError("");
@@ -285,17 +317,29 @@ export function PermitDetail({
         </div>
       </div>
       {error && !modal && <ErrorBanner message={error} />}{" "}
-      {toast && (
+      {stale && (
+        <div className="error-banner status-refresh-warning" role="alert">
+          <AlertTriangle size={20} />
+          <div>
+            <strong>Current permit status is not confirmed.</strong>
+            <p>Do not start or continue work from this screen. Last confirmed {formatDate(data.serverTime)} IST.</p>
+            {refreshError && <p>{refreshError}</p>}
+          </div>
+        </div>
+      )}
+      {toast && !stale && (
         <div className="success-banner no-print" role="status">
           <Check size={18} />
           {toast}
         </div>
       )}
       <div
-        className={`authorization-banner ${p.status === "ACTIVE" ? "authorized" : stopped ? "work-stopped" : ""}`}
+        className={`authorization-banner ${stale || stopped ? "work-stopped" : p.status === "ACTIVE" ? "authorized" : ""}`}
       >
         <span className="authorization-icon">
-          {p.status === "ACTIVE" ? (
+          {stale ? (
+            <AlertTriangle size={29} />
+          ) : p.status === "ACTIVE" ? (
             <ShieldCheck size={29} />
           ) : stopped ? (
             <AlertOctagon size={29} />
@@ -305,7 +349,9 @@ export function PermitDetail({
         </span>
         <div>
           <strong>
-            {p.status === "ACTIVE"
+            {stale
+              ? "STATUS NOT CONFIRMED"
+              : p.status === "ACTIVE"
               ? "WORK AUTHORIZED"
               : stopped
                 ? "STOP WORK"
@@ -314,7 +360,9 @@ export function PermitDetail({
                   : "WORK NOT YET AUTHORIZED"}
           </strong>
           <span>
-            {p.status === "ACTIVE"
+            {stale
+              ? "Refresh the permit status before work continues."
+              : p.status === "ACTIVE"
               ? "Only the approved scope, equipment and time window."
               : p.status === "SUSPENDED"
                 ? "Conditions must be reassessed before safety can resume the permit."
@@ -330,8 +378,9 @@ export function PermitDetail({
           </span>
         </div>
         <div className="authorization-time">
+          {stale && <span>Last known status</span>}
           <Badge status={p.status} />
-          {["ACTIVE", "SUSPENDED", "APPROVED"].includes(p.status) && (
+          {!stale && ["ACTIVE", "SUSPENDED", "APPROVED"].includes(p.status) && (
             <strong className="mono">{countdown(p.plannedEnd, now)}</strong>
           )}
         </div>
@@ -759,22 +808,26 @@ export function PermitDetail({
               Approval applies to revision {p.contentRevision}.
             </p>
           </section>
-          <WorkReadiness
-            permit={p}
-            approvals={data.approvals}
-            gasTests={data.gasTests}
-            now={now}
-          />
+          {!stale && (
+            <WorkReadiness
+              permit={p}
+              approvals={data.approvals}
+              gasTests={data.gasTests}
+              now={now}
+            />
+          )}
           <section className="panel action-panel no-print">
             <h2>Permit actions</h2>
             {allowed("record_gas_test") && (
               <GasRetestButton permit={p} onUpdated={load} />
             )}
             {!available.filter(
-              (a) => !["amend", "exit", "enter", "log_work"].includes(a),
+              (a) => allowed(a) && !["amend", "exit", "enter", "log_work"].includes(a),
             ).length && (
               <p className="muted">
-                {stopped
+                {stale
+                  ? "Refresh the permit status to continue."
+                  : stopped
                   ? "This permit does not authorize work."
                   : p.status === "APPROVED" && startFuture
                     ? "Activation becomes available at the planned start time."
@@ -1075,7 +1128,7 @@ export function PermitDetail({
                 </button>
                 <button
                   className={`button ${["reject", "cancel", "reject_extension"].includes(modal) ? "danger" : "primary"}`}
-                  disabled={busy || modalInvalid}
+                  disabled={busy || modalInvalid || !allowed(modal)}
                   onClick={() => void confirm()}
                 >
                   {busy ? "Recording…" : (actionLabels[modal] ?? "Confirm")}

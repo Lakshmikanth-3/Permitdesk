@@ -594,3 +594,95 @@ test("register pages through server-filtered results and resets the page when fi
   ).toBeDisabled();
   await page.close();
 });
+
+
+test("field status fails closed after a refresh failure and recovers on retry", async () => {
+  const permit = await fixture("WORKING_AT_HEIGHT", `Field refresh ${run}`, true);
+  const page = await contexts.requester.newPage();
+  let fail = false;
+  await page.route(`**/api/permits/${permit.id}`, async (route) => {
+    if (!fail) return route.continue();
+    await route.fulfill({ status: 503, json: { error: "Status service unavailable", code: "UNAVAILABLE" } });
+  });
+  await page.goto(`/field/${permit.id}`);
+  await expect(page.getByText("WORK AUTHORIZED", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Request extension", exact: true })).toBeVisible();
+  fail = true;
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(page.getByText("STATUS NOT CONFIRMED", { exact: true })).toBeVisible();
+  await expect(page.getByText("WORK AUTHORIZED", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Request extension", exact: true })).toHaveCount(0);
+  await expect(page.getByText("Last known status", { exact: true })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await expect(page.getByRole("button", { name: "Refresh permit status", exact: true })).toBeVisible();
+  await page.screenshot({ path: ".local/qa/status-unconfirmed-mobile.png", fullPage: true });
+  fail = false;
+  await page.getByRole("button", { name: "Refresh permit status", exact: true }).click();
+  await expect(page.getByText("WORK AUTHORIZED", { exact: true })).toBeVisible();
+  await expect(page.getByText("Current permit status is not confirmed.", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Request extension", exact: true })).toBeVisible();
+  await action(permit.id, "requester", "cancel");
+  await page.close();
+});
+
+test("a delayed active response cannot overwrite a newer suspension", async () => {
+  const permit = await fixture("WORKING_AT_HEIGHT", `Refresh ordering ${run}`, true);
+  const active = await request("requester", `/permits/${permit.id}`);
+  const page = await contexts.requester.newPage();
+  let calls = 0;
+  let release!: () => void;
+  let delivered!: () => void;
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  const completed = new Promise<void>((resolve) => { delivered = resolve; });
+  await page.route(`**/api/permits/${permit.id}`, async (route) => {
+    calls++;
+    if (calls === 2) {
+      await held;
+      try { await route.fulfill({ json: active }); } finally { delivered(); }
+    } else if (calls === 1) await route.fulfill({ json: active });
+    else await route.continue();
+  });
+  try {
+    await page.goto(`/permits/${permit.id}`);
+    await expect(page.getByText("WORK AUTHORIZED", { exact: true })).toBeVisible();
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect.poll(() => calls).toBe(2);
+    await action(permit.id, "safety", "suspend");
+    await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+    await expect(page.getByText("STOP WORK", { exact: true })).toBeVisible();
+    const lateResponse = page.waitForResponse((response) => response.url().endsWith(`/api/permits/${permit.id}`));
+    release();
+    await completed;
+    await (await lateResponse).finished();
+    await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    await expect(page.getByText("STOP WORK", { exact: true })).toBeVisible();
+    await expect(page.getByText("WORK AUTHORIZED", { exact: true })).toHaveCount(0);
+  } finally {
+    release();
+    await action(permit.id, "requester", "cancel");
+    await page.close();
+  }
+});
+
+test("safety can still stop work when the latest status read fails", async () => {
+  const permit = await fixture("WORKING_AT_HEIGHT", `Emergency stale status ${run}`, true);
+  const page = await contexts.safety.newPage();
+  let fail = false;
+  await page.route(`**/api/permits/${permit.id}`, async (route) => {
+    if (!fail || route.request().method() !== "GET") return route.continue();
+    await route.fulfill({ status: 503, json: { error: "Status unavailable", code: "UNAVAILABLE" } });
+  });
+  await page.goto(`/field/${permit.id}`);
+  await expect(page.getByText("WORK AUTHORIZED", { exact: true })).toBeVisible();
+  fail = true;
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(page.getByText("STATUS NOT CONFIRMED", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Suspend now", exact: true }).click();
+  await expect.poll(async () => (await request("safety", `/permits/${permit.id}`)).permit.status).toBe("SUSPENDED");
+  fail = false;
+  await page.getByRole("button", { name: "Refresh permit status", exact: true }).click();
+  await expect(page.getByText("STOP WORK", { exact: true })).toBeVisible();
+  await action(permit.id, "requester", "cancel");
+  await page.close();
+});
