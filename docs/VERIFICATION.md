@@ -4,11 +4,11 @@ Last updated: 30 November 2026 (IST). This records observed results, not intende
 
 ## Current deployment incident — 30 November 2026
 
-The public application and `/api/health` currently return HTTP **402**, with `Payment required` and `DEPLOYMENT_DISABLED`. Earlier successful checks below are historical evidence, not current availability. The precise account restriction is not verified because Vercel CLI inspection returned `Not authorized` / `forbidden` and requires account/team access to change before retrying.
+The public application and `/api/health` currently return HTTP **402**, with `Payment required` and `DEPLOYMENT_DISABLED`. Earlier successful checks below are historical evidence, not current availability. The user subsequently supplied the owning Vercel dashboard screenshot: Fluid Active CPU was **4h 4m / 4h**, with a pause countdown shown. This confirms that the account CPU allowance was exceeded. CLI inspection under the other logged-in account could not inspect the original project.
 
 Scheduled expiry runs 46385117466, 46328562790 and 46293883523 failed at the endpoint step. At the hosting incident check, successful source CI was [46138360670](https://github.com/Lakshmikanth-3/ShiftPermit/actions/runs/46138360670), for `f38fe7e6c2b48c999455bad04a972bd82d357f71`. Passing CI does not restore the disabled deployment.
 
-Recovery requires the owning account to inspect Vercel usage/billing and restore access. No paid plan, billing change or workaround account has been created. After restoration, recheck public health, four role logins and a successful expiry job before submitting. Vercel's [deployment-disabled guidance](https://vercel.com/docs/errors/deployment_disabled) lists usage and plan checks; the exact cause here must be confirmed in the account dashboard.
+Recovery requires resolving the owning account quota through Vercel, waiting for its allowance reset, or choosing a different hosting provider within its normal terms. No paid plan, billing change or workaround account has been created. After restoration, recheck public health, four role logins and a successful expiry job before submitting. Vercel's [deployment-disabled guidance](https://vercel.com/docs/errors/deployment_disabled) lists usage and plan checks; the CPU-quota cause here is now confirmed by the supplied dashboard screenshot.
 
 The 7:11 screen-only practice MP4 remains available locally. User narration/camera footage and a submission-ready Loom link are still missing. No email has been sent.
 

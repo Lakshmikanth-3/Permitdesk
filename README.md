@@ -1,6 +1,6 @@
 # PermitDesk
 
-> Deployment status (30 November 2026): Vercel currently returns HTTP 402 DEPLOYMENT_DISABLED. Account access is required to diagnose and restore hosting. Earlier successful deployment checks are historical. See [verification](docs/VERIFICATION.md).
+> Deployment status (30 November 2026): Vercel currently returns HTTP 402 DEPLOYMENT_DISABLED. The supplied dashboard confirms that the owning account exceeded its CPU allowance (4h 4m / 4h); hosting needs a permitted recovery path. Earlier successful deployment checks are historical. See [verification](docs/VERIFICATION.md).
 
 A permit-to-work module for maintenance teams to authorize, monitor, and safely close hazardous jobs.
 
