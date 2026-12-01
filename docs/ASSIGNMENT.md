@@ -8,10 +8,10 @@ Source: https://www.cloutgency.com/web-development-intern plus the detailed assi
 
 ## Deliverables
 
-Audit updated 30 November 2026: source CI and earlier production/browser checks are recorded in VERIFICATION.md. The public deployment is currently disabled by Vercel (HTTP 402), so the live-delivery requirement is reopened. A silent practice video does not satisfy the camera-on Loom requirement.
+Audit updated 1 December 2026: the deployment is restored under the selected Vercel account. Current and historical verification are separated in VERIFICATION.md. A silent practice video does not satisfy the camera-on Loom requirement.
 
 - [x] Incremental Git history; GitHub repository public or private with tanzeel@opmaint.com invited.
-- [ ] Restore publicly reachable deployment: https://shiftpermit.vercel.app currently returns HTTP 402 DEPLOYMENT_DISABLED. Earlier database/seed/login verification remains historical; recheck after recovery.
+- [x] Restore publicly reachable deployment: https://permitdesk-theta.vercel.app. Public health and PostgreSQL connectivity passed; all seven original production browser scenarios passed across the full run and one network-error rerun. The updated expiry workflow also completed successfully.
 - [x] README: reproducible setup, four role logins, assumptions, next work, known limitations, AI usage.
 - [ ] Camera-on Loom, 6-8 minutes: working demo, one code decision to defend, one weakness to rewrite.
 - [x] Submission email draft to tanzeel@opmaint.com, subject Web Dev Intern Assignment - <Your Name>.

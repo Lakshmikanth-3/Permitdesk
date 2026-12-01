@@ -46,7 +46,7 @@ When the job is finished, the requester enters completion notes. Safety then sep
 
 This timeline records who made each decision, when, the change and the comment. It is readable on the permit, and the database rejects updates or deletes of history records through its normal tables.
 
-Expiry is enforced by server time, even if someone calls the API directly. A separate authenticated job can persist expiry without a browser being open. I verified that using a manually dispatched production job and its System audit entry. An automatic scheduled production run also succeeded and expired one permit. Shared runner delays are still possible, so API enforcement does not depend on the job arriving exactly on time.
+Expiry is enforced by server time, even if someone calls the API directly. A separate authenticated job can persist expiry without a browser being open. On the restored deployment, the manually dispatched expiry job succeeded and returned zero due permits. That verifies its endpoint and credentials. An earlier automatic run on the previous deployment expired one permit; I have not yet observed a fresh automatic run on the new URL. Shared runner delays are still possible, so API enforcement does not depend on the job arriving exactly on time.
 
 An expired permit cannot be resumed. A valid permit can request a capped extension, which needs an independent safety decision.
 
@@ -67,6 +67,8 @@ I would also add monitoring for the expiry scheduler before calling this product
 I used AI to help research, implement and test the module, and documented that in the README. Before submitting, I need to be able to explain the decisions and code myself.
 
 The public repository, live app, setup instructions and demo logins are in the README. Thank you for reviewing my assignment.
+
+Current recording URL: https://permitdesk-theta.vercel.app. Use the actual live deployment and current source.
 
 ## Final personal checks
 

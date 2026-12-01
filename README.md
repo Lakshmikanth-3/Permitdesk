@@ -1,6 +1,6 @@
 # PermitDesk
 
-> Deployment status (1 December 2026): PermitDesk is deployed under the user-selected Vercel account at https://permitdesk-theta.vercel.app. Public health returned HTTP 200 with PostgreSQL connectivity. The old shiftpermit deployment remains historical. The expiry workflow targets the new URL. Its authenticated endpoint returned HTTP 200; automatic executions must be verified separately.
+> Deployment status (1 December 2026): PermitDesk is deployed under the user-selected Vercel account at https://permitdesk-theta.vercel.app. Public health returned HTTP 200 with PostgreSQL connectivity. The old shiftpermit deployment remains historical. The expiry workflow targets the new URL; [manual execution 46704858658](https://github.com/Lakshmikanth-3/ShiftPermit/actions/runs/46704858658) passed. A fresh automatic execution on this URL remains to be observed. See [verification](docs/VERIFICATION.md).
 
 A permit-to-work module for maintenance teams to authorize, monitor, and safely close hazardous jobs.
 
@@ -187,7 +187,7 @@ Set `BROWSER_BASE_URL` to use another deployment. Browser checks use separate ro
 
 - Camera-on Loom recording and the final submission email are pending.
 - This is a shared demo with public role credentials. It models authorization rules but is not a certified safety system. Site policy requires plant-specific review before real operational use.
-- Other users' screens refresh every 30 seconds and on focus; server mutations enforce a suspension immediately. Websockets and notifications are intentionally excluded by the assignment.
+- Other users' screens refresh every 30 seconds and on focus; server mutations enforce a suspension immediately. Permit detail ignores superseded read responses. Failed refreshes or data older than 60 seconds show an unconfirmed status and require refresh before normal actions; emergency stop and evacuation exits remain available. Websockets and notifications are intentionally excluded by the assignment.
 - The register filters the complete history on the server and displays 25 permits per page. Dashboard counts cover all records. Offset pagination is deliberately simple; very large histories would benefit from cursor pagination and query-plan tuning.
 - The initial production browser run exposed interrupted startup requests. The client now bounds requests, retries failed reads once, and shows explicit session recovery. Mutations are never automatically retried because their outcome may already have committed.
 - Atmospheric readings are recorded manually; continuous gas-monitor integration and periodic monitoring records would be next safety work.

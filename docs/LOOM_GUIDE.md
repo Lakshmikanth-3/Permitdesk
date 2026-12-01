@@ -2,6 +2,8 @@
 
 Use the [simple speaking script](LOOM_SCRIPT.md) for practice. Record with your camera on. Aim for seven minutes. Use your own words and demonstrate a workflow you can explain; do not claim pending deployment checks have passed.
 
+Current app: https://permitdesk-theta.vercel.app. The old `shiftpermit.vercel.app` address is historical. Use the restored deployment for this recording.
+
 ## Before recording
 
 - Have the actual GitHub repository and public deployment open.
@@ -43,7 +45,7 @@ Two requests can pass a browser check at the same time. A PostgreSQL row lock se
 
 **What happens when the browser is closed?**
 
-Production has a five-minute GitHub Actions workflow calling an authenticated expiry endpoint. Show its successful execution and PTW-01030's System audit as evidence of expiry without a browser read. Also show automatic scheduled run 46105216470, which succeeded and expired one permit. This proves a timer-triggered execution; runner timing is still not a strict service guarantee. API time-window enforcement remains immediate even if a runner is delayed.
+Production has a five-minute GitHub Actions workflow calling an authenticated expiry endpoint. Show [the successful manual execution on the restored deployment](https://github.com/Lakshmikanth-3/ShiftPermit/actions/runs/46704858658), which returned zero due permits. Explain that this confirms endpoint access and scheduler credentials, not a new observed automatic execution or an expired-record example. Historical automatic run 46105216470 belongs to the previous deployment. API time-window enforcement remains immediate even if a runner is delayed.
 
 **Could someone approve their own request as admin?**
 

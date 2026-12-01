@@ -1,8 +1,20 @@
 # Verification record
 
-Last updated: 30 November 2026 (IST). This records observed results, not intended future work.
+Last updated: 1 December 2026 (IST). This records observed results, not intended future work.
 
-## Current deployment incident — 30 November 2026
+## Deployment restoration and refresh recovery — 1 December 2026
+
+- Current production: https://permitdesk-theta.vercel.app, project `permitdesk` under `slakshmikanthpsl123-4019s-projects`. The existing dedicated Neon database is retained. Credentials remain ignored and were supplied privately to Vercel.
+- Public `/api/health` returned HTTP 200 with `database: postgresql`; anonymous `/api/session` returned 401.
+- All seven original production Chrome scenarios passed across the initial six-pass run and a focused rerun after a test-side GET connection reset. This is not recorded as a clean first run.
+- The expiry workflow now points to the new URL. [Manual execution 46704858658](https://github.com/Lakshmikanth-3/ShiftPermit/actions/runs/46704858658) succeeded at `2026-12-01T17:35:16Z` and returned `expired: 0`. This verifies the restored endpoint and scheduler credentials; a fresh automatic scheduled execution on the new URL remains unobserved. Earlier scheduled-run evidence belongs to the previous deployment.
+- Permit detail now ignores responses from superseded reads and reads started before a mutation. A failed refresh or more than 60 seconds without a confirmed result replaces authorization with `STATUS NOT CONFIRMED`, retains a labelled last-known state, and blocks ordinary actions until refresh succeeds. Safety suspension and evacuation exits remain available subject to server checks. Initial read failures have a retry button.
+- Local checks on the corrected build passed: 24 unit tests, TypeScript and production compilation, plus all ten sequential Chrome scenarios. Three new scenarios cover failed field refresh/recovery, a delayed active response after suspension, and emergency suspension during a read failure. The recovery scenario also checks a 390-pixel phone viewport and captures `.local/qa/status-unconfirmed-mobile.png`.
+- The first local browser run caught mobile overflow from the added header control. The control now wraps, and mobile field view keeps refresh visible. The final complete run passed after this correction.
+- The 21 PostgreSQL/API tests passed earlier in this session before the UI-only correction; backend rules and schema were not changed by this fix.
+- Camera-on Loom, its accessible URL, and the actual assignment receipt date are still required. The email remains a draft. Historical research-duration claims remain unverified.
+
+## Historical deployment incident — 30 November 2026
 
 The public application and `/api/health` currently return HTTP **402**, with `Payment required` and `DEPLOYMENT_DISABLED`. Earlier successful checks below are historical evidence, not current availability. The user subsequently supplied the owning Vercel dashboard screenshot: Fluid Active CPU was **4h 4m / 4h**, with a pause countdown shown. This confirms that the account CPU allowance was exceeded. CLI inspection under the other logged-in account could not inspect the original project.
 
