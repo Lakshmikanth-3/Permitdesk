@@ -4,7 +4,7 @@ A permit-to-work module for maintenance teams to authorize hazardous jobs, track
 
 Built by **Lakshmikanth** for the **Opmaint Web Development Intern assignment**, using React, TypeScript, Next.js and PostgreSQL.
 
-**[Open the live demo](https://permitdesk-theta.vercel.app)** · **[Source code](https://github.com/Lakshmikanth-3/ShiftPermit)** · **[Architecture](docs/ARCHITECTURE.md)** · **[Verification record](docs/VERIFICATION.md)**
+**[Open the live demo](https://permitdesk-theta.vercel.app)** · **[Source code](https://github.com/Lakshmikanth-3/Permitdesk)** · **[Architecture](docs/ARCHITECTURE.md)** · **[Verification record](docs/VERIFICATION.md)**
 
 ## What to try
 
@@ -19,9 +19,9 @@ Rules are enforced on the server and backed by PostgreSQL constraints and audit 
 
 ## Delivery status
 
-The public repository and live application are available. [Clean-checkout CI](https://github.com/Lakshmikanth-3/ShiftPermit/actions/runs/46714355494) passed for the latest application changes. A [scheduled expiry run](https://github.com/Lakshmikanth-3/ShiftPermit/actions/runs/46838058633) independently expired four permits with no browser required. Detailed checks and limitations are recorded in [VERIFICATION.md](docs/VERIFICATION.md).
+The public repository and live application are available. [Clean-checkout CI](https://github.com/Lakshmikanth-3/Permitdesk/actions/runs/46714355494) passed for the latest application changes. A [scheduled expiry run](https://github.com/Lakshmikanth-3/Permitdesk/actions/runs/46838058633) independently expired four permits with no browser required. Detailed checks and limitations are recorded in [VERIFICATION.md](docs/VERIFICATION.md).
 
-The application is named **PermitDesk**; the repository retains the name **ShiftPermit** and its development history. Use the live link above rather than the historical `shiftpermit.vercel.app` deployment.
+The application is named **PermitDesk**; the GitHub repository is **Permitdesk** and retains its development history. Use the live link above rather than the historical `shiftpermit.vercel.app` deployment.
 
 The required **6–8 minute camera-on Loom share link is still pending**. The current screen-only walkthrough does not meet the camera-on requirement. The final submission email has not been sent.
 
