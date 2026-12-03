@@ -1,14 +1,29 @@
 # PermitDesk
 
-> Deployment status (1 December 2026): PermitDesk is deployed under the user-selected Vercel account at https://permitdesk-theta.vercel.app. Public health returned HTTP 200 with PostgreSQL connectivity. The old shiftpermit deployment remains historical. The expiry workflow targets the new URL; [manual execution 46704858658](https://github.com/Lakshmikanth-3/ShiftPermit/actions/runs/46704858658) passed. A fresh automatic execution on this URL remains to be observed. See [verification](docs/VERIFICATION.md).
+A permit-to-work module for maintenance teams to authorize hazardous jobs, track approvals and validity, and verify safe handback.
 
-A permit-to-work module for maintenance teams to authorize, monitor, and safely close hazardous jobs.
+Built by **Lakshmikanth** for the **Opmaint Web Development Intern assignment**, using React, TypeScript, Next.js and PostgreSQL.
 
-Built by **Lakshmikanth** for the Opmaint Web Development Intern assignment. React + TypeScript, Next.js and PostgreSQL.
+**[Open the live demo](https://permitdesk-theta.vercel.app)** · **[Source code](https://github.com/Lakshmikanth-3/ShiftPermit)** · **[Architecture](docs/ARCHITECTURE.md)** · **[Verification record](docs/VERIFICATION.md)**
 
-**Repository:** [Lakshmikanth-3/ShiftPermit](https://github.com/Lakshmikanth-3/ShiftPermit). The application is named PermitDesk. Existing development commits are preserved in this repository; the repository move does not create new development history. [ShiftPermit clean-checkout CI](https://github.com/Lakshmikanth-3/ShiftPermit/actions/runs/46056251782) passed with PostgreSQL 17, including Excavation, readiness and hosted-seed regression checks.
+## What to try
 
-**Live application:** [permitdesk-theta.vercel.app](https://permitdesk-theta.vercel.app). Hosted on Vercel in `slakshmikanthpsl123-4019s-projects`, using the existing dedicated Neon PostgreSQL database. Earlier public verification results are recorded separately in the verification history. The camera-on Loom and submission email are still pending. See the [verification record](docs/VERIFICATION.md).
+1. Sign in as a requester and create a permit using the adaptive, saveable draft form.
+2. Review it separately as the assigned area owner and safety officer. Both approvals are required; self-approval is blocked.
+3. Activate inside the approved time window, log work, and try a safety suspension and reinspection.
+4. Complete the job as its requester, then verify handback as safety. Read the approval and audit timelines on the permit detail screen.
+
+The shared permit model supports **Hot Work, Confined Space Entry, Working at Height, Electrical/LOTO, and Excavation**. The fifth type demonstrates extending the registry without duplicating the form or lifecycle.
+
+Rules are enforced on the server and backed by PostgreSQL constraints and audit triggers. The module also includes unattended expiry, countdowns, safety-approved extensions, hot-work/confined-space conflict warnings, mobile field views, QR codes and drawn approval signatures.
+
+## Delivery status
+
+The public repository and live application are available. [Clean-checkout CI](https://github.com/Lakshmikanth-3/ShiftPermit/actions/runs/46714355494) passed for the latest application changes. A [scheduled expiry run](https://github.com/Lakshmikanth-3/ShiftPermit/actions/runs/46838058633) independently expired four permits with no browser required. Detailed checks and limitations are recorded in [VERIFICATION.md](docs/VERIFICATION.md).
+
+The application is named **PermitDesk**; the repository retains the name **ShiftPermit** and its development history. Use the live link above rather than the historical `shiftpermit.vercel.app` deployment.
+
+The required **6–8 minute camera-on Loom share link is still pending**. The current screen-only walkthrough does not meet the camera-on requirement. The final submission email has not been sent.
 
 ## Run the populated app
 
@@ -64,7 +79,7 @@ Use a dedicated database for this application. Do not point the demo seed or int
 
 ## Module behavior
 
-- One shared permit with a registry of fields, units, options, validation and precautions for hot work, confined space, working at height and electrical/LOTO.
+- One shared permit with a registry of fields, units, options, validation and precautions for hot work, confined space, working at height, electrical/LOTO and excavation.
 - Five-step creation with partial draft saves, cascading equipment selection and a review step.
 - Register filters for status, type, area, dates, text and approvals pending for the signed-in person; active and near-expiry work are highlighted.
 - Two independent approval roles. Requesters approve nothing, area owners are restricted to assigned areas, and nobody—including an admin—can approve their own permit.
