@@ -338,6 +338,19 @@ test("expiry persists when an action fails, is audited once, and cannot reactiva
     /Illegal activation/,
   );
 });
+test("the database refuses a permit inserted in any state other than draft", async () => {
+  const p = await create();
+  for (const status of ["PENDING_APPROVAL", "APPROVED", "ACTIVE", "SUSPENDED"])
+    await assert.rejects(
+      () =>
+        pool().query(
+          "INSERT INTO permits(type,requester_id,status,planned_start,planned_end) SELECT type,requester_id,$2,planned_start,planned_end FROM permits WHERE id=$1",
+          [p.id, status],
+        ),
+      /New permits must start as drafts/,
+      `${status} was accepted`,
+    );
+});
 test("submitted edits invalidate previous approvals and retain readable before/after evidence", async () => {
   const p = await approved();
   const {
